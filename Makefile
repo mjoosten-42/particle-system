@@ -64,6 +64,9 @@ format: files
 scan: clean
 	scan-build make
 
+ctags:
+	ctags $(SOURCES) $(HEADERS)
+
 .PHONY: all test clean fclean re files print format scan
 
 -include $(OBJECTS:.o=.d)
