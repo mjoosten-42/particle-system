@@ -18,15 +18,10 @@ include make/include.mk
 
 OBJECTS = $(patsubst $(SRC_DIR)/%,$(OBJ_DIR)/%,$(SOURCES:.c=.o))
 
-DEBUG   ?= 0
-VERBOSE ?= 0
+DEBUG   ?= 1
 
 ifeq ($(DEBUG), 1)
 	CFLAGS += -O0 -g
-endif
-
-ifeq ($(VERBOSE), 1)
-	CFLAGS += -DVERBOSE
 endif
 
 all: $(NAME)
@@ -50,6 +45,9 @@ re:
 	make fclean
 	make all
 
+run: all
+	./$(NAME)
+
 files:
 	./make/make_sources.sh
 
@@ -67,6 +65,6 @@ scan: clean
 ctags:
 	ctags $(SOURCES) $(HEADERS)
 
-.PHONY: all test clean fclean re files print format scan
+.PHONY: all test clean fclean re run files print format scan ctags
 
 -include $(OBJECTS:.o=.d)
