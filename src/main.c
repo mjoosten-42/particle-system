@@ -18,7 +18,7 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    GLFWwindow *window = glfwCreateWindow(640, 480, name, NULL, NULL);
+    GLFWwindow *window = glfwCreateWindow(1920, 1080, name, NULL, NULL);
     
     if (!window) {
         eprintf("No window\n");
@@ -43,6 +43,4 @@ int main(int argc, char **argv) {
     }
 
     glfwTerminate();
-
-    (void)argc;
 }
