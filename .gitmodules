@@ -1,3 +1,6 @@
 [submodule "glfw"]
 	path = glfw
 	url = git@github.com:glfw/glfw.git
+[submodule "OpenCL-SDK"]
+	path = OpenCL-SDK
+	url = git@github.com:KhronosGroup/OpenCL-SDK.git
