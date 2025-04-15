@@ -1,14 +1,15 @@
-NAME = setup
+NAME = particle-system
 
 CC = gcc
 
+GLFW = glfw/build/src/libglfw3.a
+
 HFLAGS  = -MMD -MP
-CFLAGS  = -Wall -Wextra -Werror
-LDFLAGS = 
+CFLAGS  = -Wall -Wextra -I glfw/include
+LDFLAGS = -lGL $(GLFW) -lm
 
 SRC_DIR = src
 OBJ_DIR = obj
-LIB_DIR = lib
 
 export MAKEFLAGS = "-j 8"
 
@@ -26,14 +27,18 @@ endif
 
 all: $(NAME)
 
-$(NAME): $(OBJECTS)
-	$(CC) $(LDFLAGS) $^ -o $@ 
+$(NAME): $(OBJECTS) $(GLFW)
+	$(CC) $^ -o $@ $(LDFLAGS)
 
 $(OBJ_DIR)/%.o: $(SRC_DIR)/%.c | $(OBJ_DIR)
 	$(CC) $(CFLAGS) $(HFLAGS) $(INCLUDE) -c $< -o $@
 
 $(OBJ_DIR):
 	mkdir -p $@
+
+$(GLFW):
+	cmake -S glfw/ -B glfw/build -D GLFW_BUILD_WAYLAND=0
+	make -C glfw/build
 
 clean:
 	$(RM) -r $(OBJ_DIR)
@@ -59,6 +64,6 @@ print:
 format: files
 	clang-format -i $(SOURCES) $(HEADERS)
 
-.PHONY: all test clean fclean re run files print format 
+.PHONY: all test clean fclean re run files print format
 
 -include $(OBJECTS:.o=.d)
