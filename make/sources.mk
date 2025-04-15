@@ -1,2 +1,0 @@
-SOURCES := \
-	src/main.c \

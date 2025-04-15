@@ -12,13 +12,13 @@ LIB_DIR = lib
 
 export MAKEFLAGS = "-j 8"
 
-include make/sources.mk
-include make/headers.mk
-include make/include.mk
+-include make/sources.mk
+-include make/headers.mk
+-include make/include.mk
 
 OBJECTS = $(patsubst $(SRC_DIR)/%,$(OBJ_DIR)/%,$(SOURCES:.c=.o))
 
-DEBUG   ?= 1
+DEBUG ?= 1
 
 ifeq ($(DEBUG), 1)
 	CFLAGS += -O0 -g
@@ -42,8 +42,8 @@ fclean: clean
 	$(RM) $(NAME) $(HOST)
 
 re:
-	make fclean
-	make all
+	$(MAKE) fclean
+	$(MAKE) all
 
 run: all
 	./$(NAME)
@@ -59,12 +59,6 @@ print:
 format: files
 	clang-format -i $(SOURCES) $(HEADERS)
 
-scan: clean
-	scan-build make
-
-ctags:
-	ctags $(SOURCES) $(HEADERS)
-
-.PHONY: all test clean fclean re run files print format scan ctags
+.PHONY: all test clean fclean re run files print format 
 
 -include $(OBJECTS:.o=.d)
