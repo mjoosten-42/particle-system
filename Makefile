@@ -5,7 +5,7 @@ CC = gcc
 GLFW = glfw/build/src/libglfw3.a
 
 HFLAGS  = -MMD -MP
-CFLAGS  = -Wall -Wextra -I glfw/include
+CFLAGS  = -Wall -Wextra -I glfw/include -I glad/include
 LDFLAGS = -lGL $(GLFW) -lm
 
 SRC_DIR = src
@@ -16,6 +16,8 @@ export MAKEFLAGS = "-j 8"
 -include make/sources.mk
 -include make/headers.mk
 -include make/include.mk
+
+SOURCES += glad/src/glad.c
 
 OBJECTS = $(patsubst $(SRC_DIR)/%,$(OBJ_DIR)/%,$(SOURCES:.c=.o))
 
