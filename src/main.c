@@ -8,7 +8,7 @@
 #include <math.h>
 
 #define SIZEOF(array) (sizeof(array) / sizeof(*array))
-#define PARTICLES 25
+#define PARTICLES 4
 
 #define WIDTH 640
 #define HEIGHT 480
@@ -44,14 +44,14 @@ int main(int argc, char **argv) {
 
 	int rowSize = (int)ceil(sqrt(SIZEOF(vertices)));
 	int colSize = (PARTICLES - 1) / rowSize + 1;
-	
-	for (int i = 0; i < PARTICLES; i++) {
-		float x = (i % uRowSize - uRowSize / 2.0f + 0.5f);
-		float y = (i / uRowSize - uColSize / 2.0f + 0.5f);
 
-		vertices[i] = vertex_new(x / uRowSize, y / uColSize);
-	}
-}
+	for (int i = 0; i < PARTICLES; i++) {
+		float x = (i % rowSize - rowSize / 2.0f + 0.5f);
+		float y = (i / rowSize - colSize / 2.0f + 0.5f);
+
+		vertices[i] = vertex_new(x / rowSize, y / colSize);
+	i}
+
 	int shaderProgram = psCreateProgram(2, "shaders/vertex.vert", "shaders/fragment.frag");
 	int computeProgram = psCreateProgram(1, "shaders/compute.comp");
 
@@ -63,44 +63,42 @@ int main(int argc, char **argv) {
 	glGenBuffers(1, &vbo);
 	glBindBuffer(GL_ARRAY_BUFFER, vbo);
 	glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_DYNAMIC_DRAW);
-	glBindBuffer(GL_ARRAY_BUFFER, 0);
     
 	// Position
 	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(*vertices), 0);
 	glEnableVertexAttribArray(0);
+
+	glBindBuffer(GL_ARRAY_BUFFER, 0);
 	glBindVertexArray(0);
 
 	// Compute shader buffer
 	glGenBuffers(1, &ssbo);
 	glBindBuffer(GL_SHADER_STORAGE_BUFFER, ssbo);
-	glBufferData(GL_SHADER_STORAGE_BUFFER, sizeof(vertices), sizeof(*vertices), GL_DYNAMIC_STORAGE_BIT);
+	glBufferData(GL_SHADER_STORAGE_BUFFER, sizeof(vertices), vertices, GL_DYNAMIC_STORAGE_BIT);
+	glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 3, ssbo);
 	glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
 
-	glUseProgram(shaderProgram);
-	glPointSize(10.0f);
+	glPointSize(20.0f);
 
 	int width = WIDTH;
 	int height = HEIGHT;
 
-	double xpos = 0.0f;
-	double ypos = 0.0f;
-
 	while (!glfwWindowShouldClose(window)) {
-		int windowLocation = glGetUniformLocation(shaderProgram, "uWindow");
-		int mouseLocation = glGetUniformLocation(shaderProgram, "uMouse");
-
-		glfwGetCursorPos(window, &xpos, &ypos);
         glfwGetFramebufferSize(window, &width, &height);
         glViewport(0, 0, width, height);
         glClear(GL_COLOR_BUFFER_BIT);
-		
-		glUniform2i(windowLocation, (float)width, (float)height);
-		glUniform2f(mouseLocation, xpos, ypos);
+
+		glUniform2i(glGetUniformLocation(shaderProgram, "uWindow"), (float)width, (float)height);
 		glUniform1i(glGetUniformLocation(shaderProgram, "uTime"), glfwGetTime());
 
+		glUseProgram(shaderProgram);
 		glBindVertexArray(vao);
-		glDrawArrays(GL_POINTS, 0, SIZEOF(vertices));
+		glDrawArrays(GL_POINTS, 0, PARTICLES);
 		glBindVertexArray(0);
+		glUseProgram(0);
+
+		glUseProgram(computeProgram);
+		glUseProgram(0);
 
         glfwSwapBuffers(window);
         glfwPollEvents();
@@ -120,6 +118,10 @@ GLFWwindow *init(const char *program) {
     if (!glfwInit()) {
         return NULL;
 	}
+
+	glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
+	glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 6);
+	glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
     window = glfwCreateWindow(WIDTH, HEIGHT, program, NULL, NULL);
 
@@ -145,7 +147,7 @@ GLFWwindow *init(const char *program) {
 }
 
 void error_callback(int error, const char* description) {
-    eprintf("%s\n", description);
+    eprintf("GLFW: %s\n", description);
 
 	(void)error;
 }
