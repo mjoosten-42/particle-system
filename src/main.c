@@ -17,10 +17,11 @@ typedef struct {
 	float x;
 	float y;
 	float z;
-} vec3;
+	float w;
+} vec4;
 
 typedef struct {
-	vec3 pos;
+	vec4 pos;
 } vertex;
 
 vertex vertex_new(float x, float y) {
@@ -28,6 +29,8 @@ vertex vertex_new(float x, float y) {
 
 	v.pos.x = x;
 	v.pos.y = y;
+	v.pos.z = 0.0f;
+	v.pos.w = 1.0f;
 
 	return v;
 }
@@ -50,33 +53,28 @@ int main(int argc, char **argv) {
 		float y = (i / rowSize - colSize / 2.0f + 0.5f);
 
 		vertices[i] = vertex_new(x / rowSize, y / colSize);
-	i}
+	}
 
 	int shaderProgram = psCreateProgram(2, "shaders/vertex.vert", "shaders/fragment.frag");
 	int computeProgram = psCreateProgram(1, "shaders/compute.comp");
 
-	GLuint vao, vbo, ssbo;
+	if (!shaderProgram || !computeProgram) {
+		exit(EXIT_FAILURE);
+	}
+
+	GLuint vao, ssbo;
 
 	glGenVertexArrays(1, &vao);
 	glBindVertexArray(vao);
 	
-	glGenBuffers(1, &vbo);
-	glBindBuffer(GL_ARRAY_BUFFER, vbo);
-	glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_DYNAMIC_DRAW);
-    
-	// Position
-	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(*vertices), 0);
-	glEnableVertexAttribArray(0);
-
-	glBindBuffer(GL_ARRAY_BUFFER, 0);
-	glBindVertexArray(0);
-
 	// Compute shader buffer
 	glGenBuffers(1, &ssbo);
 	glBindBuffer(GL_SHADER_STORAGE_BUFFER, ssbo);
-	glBufferData(GL_SHADER_STORAGE_BUFFER, sizeof(vertices), vertices, GL_DYNAMIC_STORAGE_BIT);
+	glBufferData(GL_SHADER_STORAGE_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
 	glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 3, ssbo);
 	glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
+
+	glBindVertexArray(0);
 
 	glPointSize(20.0f);
 
@@ -84,12 +82,15 @@ int main(int argc, char **argv) {
 	int height = HEIGHT;
 
 	while (!glfwWindowShouldClose(window)) {
+		int time = glfwGetTime();
+
         glfwGetFramebufferSize(window, &width, &height);
         glViewport(0, 0, width, height);
         glClear(GL_COLOR_BUFFER_BIT);
 
 		glUniform2i(glGetUniformLocation(shaderProgram, "uWindow"), (float)width, (float)height);
-		glUniform1i(glGetUniformLocation(shaderProgram, "uTime"), glfwGetTime());
+		glUniform1i(glGetUniformLocation(shaderProgram, "uTime"), time);
+		glUniform1i(glGetUniformLocation(computeProgram, "uTime"), time);
 
 		glUseProgram(shaderProgram);
 		glBindVertexArray(vao);
@@ -97,8 +98,12 @@ int main(int argc, char **argv) {
 		glBindVertexArray(0);
 		glUseProgram(0);
 
+		/*
 		glUseProgram(computeProgram);
+		glDispatchCompute(1, 1, 1);
+		glMemoryBarrier(GL_ALL_BARRIER_BITS);
 		glUseProgram(0);
+		*/
 
         glfwSwapBuffers(window);
         glfwPollEvents();

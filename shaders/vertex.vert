@@ -1,6 +1,17 @@
-#version 330 core
-layout (location = 0) in vec3 aPos;
+#version 460 core
+
+struct Vertex {
+	vec4 position;
+};
+
+layout(std430, binding = 3) buffer VertexBuffer {
+    Vertex vertices[];
+};
+
+out vec4 pos;
 
 void main() {
-	gl_Position = vec4(aPos, 1.0f);
+	pos = vertices[gl_VertexID].position;
+
+	gl_Position = pos;
 }

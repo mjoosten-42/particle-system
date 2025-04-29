@@ -1,4 +1,4 @@
-#version 430 core
+#version 460 core
 
 struct Vertex {
 	vec3 position;
@@ -9,12 +9,11 @@ layout(std430, binding = 3) buffer VertexBuffer {
 };
 
 layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
-
 layout(location = 2) uniform float uTime;
 
 void main() {
 	uint id = gl_GlobalInvocationID.x;
     float time = uTime;
 
-    vertices[id].position.y += sin(time + vertices[id].position.x) * 0.01;
+    vertices[id].position.y = sin(time + vertices[id].position.x) * 0.01;
 }

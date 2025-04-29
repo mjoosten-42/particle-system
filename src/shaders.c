@@ -17,7 +17,7 @@ int psCreateProgram(int n, ...) {
 		int shader = psCreateShader(va_arg(ap, char *));
 
 		if (!shader) {
-			exit(EXIT_FAILURE);
+			return 0;
 		}
 
 		glAttachShader(program, shader);
@@ -27,16 +27,16 @@ int psCreateProgram(int n, ...) {
 	glLinkProgram(program);
 	glGetProgramiv(program, GL_LINK_STATUS, &success);
 
+	for (int i = 0; i < n; i++) {
+		glDeleteShader(shaders[i]);
+	}
+
 	if (!success) {
 		char log[512];
 
 		glGetProgramInfoLog(program, sizeof(log), NULL, log);
 		eprintf("glLinkProgram: %s\n", log);
-		exit(EXIT_FAILURE);
-	}
-
-	for (int i = 0; i < n; i++) {
-		glDeleteShader(shaders[i]);
+		return 0;
 	}
 
 	return program;
@@ -44,17 +44,11 @@ int psCreateProgram(int n, ...) {
 
 int psCreateShader(const char *file) {
 	const char *buf = filetobuf(file);
+	int shaderType = shadertype(file);
 	int success = 0;
 	char log[512];
 
-	if (!buf) {
-		return 0;
-	}
-
-	int shaderType = shadertype(file);
-
-	if (!shaderType) {
-		eprintf("%s: unknown shader extension\n", file);
+	if (!buf || !shaderType) {
 		return 0;
 	}
 
@@ -79,7 +73,7 @@ const char *filetobuf(const char *file) {
 
     if (!fptr) /* Return NULL on failure */ {
 		eprintf("fopen: %s\n", strerror(errno));
-		exit(EXIT_FAILURE);
+		return NULL;
 	}
 
     fseek(fptr, 0, SEEK_END); /* Seek to the end of the file */
@@ -113,6 +107,8 @@ int shadertype(const char *file) {
 	if (!strcmp(dot, "comp")) {
 		return GL_COMPUTE_SHADER;
 	}
+
+	eprintf("%s: unknown shader extension\n", file);
 
 	return 0;
 }
