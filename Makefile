@@ -2,14 +2,16 @@ NAME = particle-system
 
 CC = gcc
 
-GLFW = glfw/build/src/libglfw3.a
-
-HFLAGS  = -MMD -MP
-CFLAGS  = -Wall -Wextra -I glfw/include -I glad/include
-LDFLAGS = -lGL $(GLFW) -lm
-
 SRC_DIR = src
 OBJ_DIR = obj
+LIB_DIR = lib
+
+GLFW = $(LIB_DIR)/glfw/build/src/libglfw3.a
+FREETYPE = $(LIB_DIR)/freetype/objs/.libs/libfreetype.a
+
+HFLAGS  = -MMD -MP
+CFLAGS  = -Wall -Wextra 
+LDFLAGS = -lGL $(GLFW) -lm $(FREETYPE)
 
 export MAKEFLAGS = "-j 8"
 
@@ -17,7 +19,9 @@ export MAKEFLAGS = "-j 8"
 -include make/headers.mk
 -include make/include.mk
 
-SOURCES += glad/src/glad.c
+CFLAGS += -I lib/glfw/include -I lib/glad/include -I lib/freetype/include
+SOURCES += lib/glad/src/glad.c
+SHADERS = $(shell find shaders -type f)
 
 OBJECTS = $(patsubst $(SRC_DIR)/%,$(OBJ_DIR)/%,$(SOURCES:.c=.o))
 
@@ -29,18 +33,21 @@ endif
 
 all: $(NAME)
 
-$(NAME): $(OBJECTS) $(GLFW)
+$(NAME): $(OBJECTS) $(GLFW) $(FREETYPE)
 	$(CC) $^ -o $@ $(LDFLAGS)
 
-$(OBJ_DIR)/%.o: $(SRC_DIR)/%.c | $(OBJ_DIR)
+$(OBJ_DIR)/%.o: $(SRC_DIR)/%.c $(SHADERS) | $(OBJ_DIR)
 	$(CC) $(CFLAGS) $(HFLAGS) $(INCLUDE) -c $< -o $@
 
 $(OBJ_DIR):
 	mkdir -p $@
 
 $(GLFW):
-	cmake -S glfw/ -B glfw/build -D GLFW_BUILD_WAYLAND=0
-	make -C glfw/build
+	cmake -S $(LIB_DIR)/glfw/ -B $(LIB_DIR)/glfw/build -D GLFW_BUILD_WAYLAND=0
+	make -C $(LIB_DIR)/glfw/build
+
+$(FREETYPE):
+	make -C $(LIB_DIR)/freetype
 
 clean:
 	$(RM) -r $(OBJ_DIR)
@@ -62,6 +69,7 @@ print:
 	@echo "---SOURCES: $(SOURCES)" | xargs -n1
 	@echo "---HEADERS: $(HEADERS)" | xargs -n1
 	@echo "---OBJECTS: $(OBJECTS)" | xargs -n1
+	@echo "---SHADERS: $(SHADERS)" | xargs -n1
 
 format: files
 	clang-format -i $(SOURCES) $(HEADERS)
