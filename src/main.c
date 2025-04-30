@@ -11,10 +11,11 @@
 
 #define SIZEOF(array) (sizeof(array) / sizeof(*array))
 
-#define WIDTH 1920
-#define HEIGHT 1080
+#define WIDTH 1024
+#define HEIGHT 1024
 
-#define PARTICLES (1 << 14)
+#define SIZE 4
+#define PARTICLES (SIZE * SIZE * SIZE)
 
 typedef struct {
 	float x;
@@ -24,6 +25,10 @@ typedef struct {
 } vec4;
 
 typedef struct {
+	float x[16];
+} mat4;
+
+typedef struct {
 	vec4 pos;
 	vec4 vel;
 	vec4 acc;
@@ -31,7 +36,13 @@ typedef struct {
 
 int g_pause = 1;
 int g_tick = 0;
-int g_freeze = 0;
+mat4 g_view = { 0 };
+
+mat4 mat4_identity() {
+	mat4 m = { { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 } };
+
+	return m;
+}
 
 int main(int argc, char **argv) {
 	const char *name = (argc >= 1 ? basename(argv[0]) : "particle-system");
@@ -49,9 +60,6 @@ int main(int argc, char **argv) {
 		exit(EXIT_FAILURE);
 	}
 
-	int rowSize = (int)sqrt(PARTICLES);
-	int colSize = (PARTICLES - 1) / rowSize + 1;
-
 	GLuint vao, ssbo;
 
 	glGenVertexArrays(1, &vao);
@@ -66,15 +74,13 @@ int main(int argc, char **argv) {
 
 	// Run init shader once
 	glUseProgram(initProgram);
-	glUniform1i(glGetUniformLocation(initProgram, "uRowSize"), rowSize);
-	glUniform1i(glGetUniformLocation(initProgram, "uColSize"), colSize);
 	glDispatchCompute(PARTICLES, 1, 1);
 	glMemoryBarrier(GL_ALL_BARRIER_BITS);
 	glUseProgram(0);
 
 	glBindVertexArray(0);
 
-	glPointSize(2.0);
+	glPointSize(10.0);
 
 	int width = WIDTH;
 	int height = HEIGHT;
@@ -84,6 +90,8 @@ int main(int argc, char **argv) {
 
 	double lastTime = glfwGetTime();
 	double currentTime = glfwGetTime();
+
+	g_view = mat4_identity();
 
 	while (!glfwWindowShouldClose(window)) {
 		currentTime = glfwGetTime();
@@ -107,20 +115,19 @@ int main(int argc, char **argv) {
 			glUniform1f(glGetUniformLocation(computeProgram, "uTime"), delta);
 			glUniform2f(glGetUniformLocation(computeProgram, "uMouse"), (float)xpos, (float)ypos);
 			glUniform2f(glGetUniformLocation(computeProgram, "uWindow"), (float)width, (float)height);
-			glUniform1i(glGetUniformLocation(computeProgram, "uFreeze"), g_freeze);
-			glDispatchCompute(PARTICLES, 1, 1);
+			glUniform2f(glGetUniformLocation(computeProgram, "uSize"), SIZE);
+			glDispatchCompute(SIZE, SIZE, SIZE);
 			glMemoryBarrier(GL_ALL_BARRIER_BITS);
 		}
 
 		glUseProgram(shaderProgram);
 		glUniform2f(glGetUniformLocation(shaderProgram, "uMouse"), (float)xpos, (float)ypos);
+		glUniformMatrix4fv(glGetUniformLocation(shaderProgram, "uView"), 1, 0, (const GLfloat *)&g_view);
 		glBindVertexArray(vao);
 		glDrawArrays(GL_POINTS, 0, PARTICLES);
 
 		glBindVertexArray(0);
 		glUseProgram(0);
-
-		g_freeze = 0;
 
         glfwSwapBuffers(window);
         glfwPollEvents();
@@ -155,6 +162,7 @@ GLFWwindow *init(const char *program) {
 
     glfwMakeContextCurrent(window);
     glfwSetKeyCallback(window, key_callback);
+    glfwSetScrollCallback(window, scroll_callback);
 
 	int version = gladLoadGLLoader((GLADloadproc)glfwGetProcAddress);
 
@@ -182,9 +190,6 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
 			case GLFW_KEY_P:
 				g_pause = !g_pause;
 				break;
-			case GLFW_KEY_F:
-				g_freeze = 1;
-				break;
 		}
 	}
 
@@ -199,5 +204,16 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
 	(void)scancode;
 	(void)action;
 	(void)mods;
+}
+
+void scroll_callback(GLFWwindow *window, double xoffset, double yoffset) {
+	float change = yoffset / 10.0;
+
+	g_view.x[0] *= (1.0 + change);
+	g_view.x[5] *= (1.0 + change);
+	g_view.x[10] *= (1.0 + change);
+	
+	(void)window;
+	(void)xoffset;
 }
 

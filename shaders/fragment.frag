@@ -1,12 +1,12 @@
 #version 460 core
 out vec4 FragColor;
 
-in vec3 normal;
-
-uniform vec2 uMouse;
-uniform vec2 uWindow;
+in vec3 vel;
 
 void main() {
-	FragColor = vec4(normal + vec3(0.5), 1.0);
+	float len = sqrt(length(vel));
+	vec3 color = vec3(len, 1.0 - len, 0.2);
+
+	FragColor = vec4(color, 1.0);
 }
 

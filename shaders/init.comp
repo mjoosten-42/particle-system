@@ -4,9 +4,9 @@
 #define PHI ((sqrt(5) + 1.0) / 2.0)
 
 struct Vertex {
-	vec3 position;
-	vec3 velocity;
-	vec3 acceleration;
+	vec4 position;
+	vec4 velocity;
+	vec4 acceleration;
 };
 
 vec3 sphere(uint id);
@@ -17,25 +17,21 @@ layout(std430, binding = 0) buffer VertexBuffer {
 
 layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
 
-layout(location = 1) uniform int uRowSize;
-layout(location = 2) uniform int uColSize;
-
 void main() {
 	uint id = gl_GlobalInvocationID.x;
 
-	vertices[id].position = sphere(id) * 0.8;
+	vertices[id].position = vec4(sphere(id) * 0.8, 1.0);
 }
 
+// https://extremelearning.com.au/how-to-evenly-distribute-points-on-a-sphere-more-effectively-than-the-canonical-fibonacci-lattice/
 vec3 sphere(uint id) {
 	uvec3 g = gl_NumWorkGroups;
 	float n = float(g.x * g.y * g.z);
 	float i = float(id);
 
-	float x = fract(i * PHI);
-	float y = i / (n - 1.0);
-	float theta = x * 2.0 * PI;
-	float b = acos(1.0 - 2.0 * y);
+	float theta = 2.0 * PI * i / PHI;
+	float phi = acos(1.0 - 2.0 * i / n);
 
-	return vec3(cos(theta) * sin(b), cos(b), sin(theta) * sin(b));
+	return vec3(cos(theta) * sin(phi), cos(phi), sin(theta) * sin(phi));
 }
 
