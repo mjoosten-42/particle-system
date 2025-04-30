@@ -7,11 +7,10 @@ OBJ_DIR = obj
 LIB_DIR = lib
 
 GLFW = $(LIB_DIR)/glfw/build/src/libglfw3.a
-FREETYPE = $(LIB_DIR)/freetype/objs/.libs/libfreetype.a
 
 HFLAGS  = -MMD -MP
 CFLAGS  = -Wall -Wextra 
-LDFLAGS = -lGL $(GLFW) -lm $(FREETYPE)
+LDFLAGS = -lGL $(GLFW) -lm
 
 export MAKEFLAGS = "-j 8"
 
@@ -19,7 +18,7 @@ export MAKEFLAGS = "-j 8"
 -include make/headers.mk
 -include make/include.mk
 
-CFLAGS += -I lib/glfw/include -I lib/glad/include -I lib/freetype/include
+CFLAGS += -I lib/glfw/include -I lib/glad/include
 SOURCES += lib/glad/src/glad.c
 SHADERS = $(shell find shaders -type f)
 
@@ -33,7 +32,7 @@ endif
 
 all: $(NAME)
 
-$(NAME): $(OBJECTS) $(GLFW) $(FREETYPE)
+$(NAME): $(OBJECTS) $(GLFW)
 	$(CC) $^ -o $@ $(LDFLAGS)
 
 $(OBJ_DIR)/%.o: $(SRC_DIR)/%.c $(SHADERS) | $(OBJ_DIR)

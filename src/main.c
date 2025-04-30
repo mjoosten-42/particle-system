@@ -8,41 +8,34 @@
 #include <math.h>
 #include <fcntl.h>
 #include <unistd.h>
-#include "ft2build.h"
-#include FT_FREETYPE_H // Why can't libraries just be normal
 
 #define SIZEOF(array) (sizeof(array) / sizeof(*array))
 
 #define WIDTH 1920
 #define HEIGHT 1080
 
-#define PARTICLES (1 << 16)
+#define PARTICLES (1 << 14)
 
 typedef struct {
 	float x;
 	float y;
 	float z;
 	float w;
-} vec3;
+} vec4;
 
 typedef struct {
-	vec3 pos;
-	vec3 vel;
-	vec3 acc;
+	vec4 pos;
+	vec4 vel;
+	vec4 acc;
 } vertex;
 
-int g_pause = 0;
+int g_pause = 1;
 int g_tick = 0;
+int g_freeze = 0;
 
 int main(int argc, char **argv) {
 	const char *name = (argc >= 1 ? basename(argv[0]) : "particle-system");
 	GLFWwindow *window = init(name);
-
-	FT_Library ft;
-
-	if (FT_Init_FreeType(&ft)) {
-		return 1;
-	}
 
 	if (!window) {
 		return EXIT_FAILURE;
@@ -81,6 +74,8 @@ int main(int argc, char **argv) {
 
 	glBindVertexArray(0);
 
+	glPointSize(2.0);
+
 	int width = WIDTH;
 	int height = HEIGHT;
 
@@ -94,10 +89,8 @@ int main(int argc, char **argv) {
 		currentTime = glfwGetTime();
 		float delta = currentTime - lastTime;
 		lastTime = currentTime;
-		int fps = 1.0 / delta;
+		// int fps = 1.0 / delta;
 		int pause = g_pause;
-
-		eprintf("Fps: %d     \r", fps);
 
 		if (g_tick) {
 			g_tick--;
@@ -114,6 +107,7 @@ int main(int argc, char **argv) {
 			glUniform1f(glGetUniformLocation(computeProgram, "uTime"), delta);
 			glUniform2f(glGetUniformLocation(computeProgram, "uMouse"), (float)xpos, (float)ypos);
 			glUniform2f(glGetUniformLocation(computeProgram, "uWindow"), (float)width, (float)height);
+			glUniform1i(glGetUniformLocation(computeProgram, "uFreeze"), g_freeze);
 			glDispatchCompute(PARTICLES, 1, 1);
 			glMemoryBarrier(GL_ALL_BARRIER_BITS);
 		}
@@ -125,6 +119,8 @@ int main(int argc, char **argv) {
 
 		glBindVertexArray(0);
 		glUseProgram(0);
+
+		g_freeze = 0;
 
         glfwSwapBuffers(window);
         glfwPollEvents();
@@ -148,6 +144,7 @@ GLFWwindow *init(const char *program) {
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 6);
 	glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+	glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, 1);
 
     window = glfwCreateWindow(WIDTH, HEIGHT, program, NULL, NULL);
 
@@ -184,6 +181,9 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
 				break;
 			case GLFW_KEY_P:
 				g_pause = !g_pause;
+				break;
+			case GLFW_KEY_F:
+				g_freeze = 1;
 				break;
 		}
 	}

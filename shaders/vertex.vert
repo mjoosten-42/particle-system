@@ -10,10 +10,11 @@ layout(std430, binding = 0) buffer VertexBuffer {
     Vertex vertices[];
 };
 
-out vec3 pos;
+out vec3 normal;
 
 void main() {
-	pos = vertices[gl_VertexID].position;
+	vec3 pos = vertices[gl_VertexID].position;
 
 	gl_Position = vec4(pos, 1.0f);
+	normal = normalize(pos - vec3(0.0));
 }
