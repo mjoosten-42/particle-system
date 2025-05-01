@@ -10,28 +10,41 @@ struct Vertex {
 };
 
 vec3 sphere(uint id);
+vec3 cube(uint id);
 
 layout(std430, binding = 0) buffer VertexBuffer {
     Vertex vertices[];
 };
 
-layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 8) in;
 
 void main() {
-	uint id = gl_GlobalInvocationID.x;
+	uvec3 gid = gl_GlobalInvocationID;
+	uvec3 size = gl_NumWorkGroups * gl_WorkGroupSize;
+	uint id = gid.x + gid.y * size.x + gid.z * size.x * size.y;
+	float radius = 0.5;
 
-	vertices[id].position = vec4(sphere(id) * 0.8, 1.0);
+	// vertices[id].position = vec4(sphere(id) * 0.8, 1.0);
+	vertices[id].position = vec4(cube(id) * 0.8, 1.0);
 }
 
 // https://extremelearning.com.au/how-to-evenly-distribute-points-on-a-sphere-more-effectively-than-the-canonical-fibonacci-lattice/
 vec3 sphere(uint id) {
 	uvec3 g = gl_NumWorkGroups;
-	float n = float(g.x * g.y * g.z);
+	uvec3 l = gl_WorkGroupSize;
+	float n = float(g.x * g.y * g.z * l.x * l.y * l.z);
 	float i = float(id);
 
-	float theta = 2.0 * PI * i / PHI;
-	float phi = acos(1.0 - 2.0 * i / n);
+	float theta = 2.0 * PI * fract(i / PHI);
+	float phi = acos(1.0 - 2.0 * i / (n - 1));
 
 	return vec3(cos(theta) * sin(phi), cos(phi), sin(theta) * sin(phi));
+}
+
+vec3 cube(uint id) {
+	uvec3 p = gl_WorkGroupID * gl_NumWorkGroups + gl_LocalInvocationID;
+	vec3 q = vec3(p) / vec3(gl_NumWorkGroups * 8);
+
+	return 2.0 * (q - vec3(0.5));
 }
 

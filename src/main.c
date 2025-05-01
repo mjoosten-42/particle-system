@@ -14,7 +14,8 @@
 #define WIDTH 1024
 #define HEIGHT 1024
 
-#define SIZE 4
+#define THREAD_SIZE 8
+#define SIZE 64
 #define PARTICLES (SIZE * SIZE * SIZE)
 
 typedef struct {
@@ -47,6 +48,7 @@ mat4 mat4_identity() {
 int main(int argc, char **argv) {
 	const char *name = (argc >= 1 ? basename(argv[0]) : "particle-system");
 	GLFWwindow *window = init(name);
+	int size = SIZE / THREAD_SIZE;
 
 	if (!window) {
 		return EXIT_FAILURE;
@@ -74,13 +76,13 @@ int main(int argc, char **argv) {
 
 	// Run init shader once
 	glUseProgram(initProgram);
-	glDispatchCompute(PARTICLES, 1, 1);
+	glDispatchCompute(size, size, size);
 	glMemoryBarrier(GL_ALL_BARRIER_BITS);
 	glUseProgram(0);
 
 	glBindVertexArray(0);
 
-	glPointSize(10.0);
+	// glPointSize(5.0);
 
 	int width = WIDTH;
 	int height = HEIGHT;
@@ -97,8 +99,10 @@ int main(int argc, char **argv) {
 		currentTime = glfwGetTime();
 		float delta = currentTime - lastTime;
 		lastTime = currentTime;
-		// int fps = 1.0 / delta;
+		int fps = 1.0 / delta;
 		int pause = g_pause;
+
+		eprintf("Fps: %-8d\r", fps);
 
 		if (g_tick) {
 			g_tick--;
@@ -115,8 +119,8 @@ int main(int argc, char **argv) {
 			glUniform1f(glGetUniformLocation(computeProgram, "uTime"), delta);
 			glUniform2f(glGetUniformLocation(computeProgram, "uMouse"), (float)xpos, (float)ypos);
 			glUniform2f(glGetUniformLocation(computeProgram, "uWindow"), (float)width, (float)height);
-			glUniform2f(glGetUniformLocation(computeProgram, "uSize"), SIZE);
-			glDispatchCompute(SIZE, SIZE, SIZE);
+			glUniformMatrix4fv(glGetUniformLocation(computeProgram, "uView"), 1, 0, (const GLfloat *)&g_view);
+			glDispatchCompute(size, size, size);
 			glMemoryBarrier(GL_ALL_BARRIER_BITS);
 		}
 
@@ -163,6 +167,7 @@ GLFWwindow *init(const char *program) {
     glfwMakeContextCurrent(window);
     glfwSetKeyCallback(window, key_callback);
     glfwSetScrollCallback(window, scroll_callback);
+	glfwSwapInterval(0); // Watch
 
 	int version = gladLoadGLLoader((GLADloadproc)glfwGetProcAddress);
 
@@ -186,6 +191,7 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
 		switch (key) {
 			case GLFW_KEY_ESCAPE:
 				glfwSetWindowShouldClose(window, GL_TRUE);
+				printf("\n");
 				break;
 			case GLFW_KEY_P:
 				g_pause = !g_pause;
