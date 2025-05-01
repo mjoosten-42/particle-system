@@ -1,2 +1,0 @@
-HEADERS := \
-	inc/ps.h \

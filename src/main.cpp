@@ -1,6 +1,4 @@
-#define _GNU_SOURCE
-
-#include "ps.h"
+#include "ps.hpp"
 
 #include <stdlib.h>
 #include <stdio.h>
