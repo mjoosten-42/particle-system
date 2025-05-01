@@ -1,3 +1,0 @@
-/home/mjoosten/Desktop/particle-system/build/CMakeFiles/particle-system.dir
-/home/mjoosten/Desktop/particle-system/build/CMakeFiles/edit_cache.dir
-/home/mjoosten/Desktop/particle-system/build/CMakeFiles/rebuild_cache.dir

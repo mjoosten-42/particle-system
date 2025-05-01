@@ -1,5 +1,5 @@
-#ifndef PS_H
-#define PS_H
+#ifndef PS_HPP
+#define PS_HPP
 
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
