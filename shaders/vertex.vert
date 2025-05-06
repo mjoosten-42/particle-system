@@ -14,6 +14,7 @@ out vec3 pos;
 out vec3 vel;
 
 uniform mat4 uView;
+uniform mat4 uProjection;
 
 void main() {
 	Vertex v = vertices[gl_VertexID];

@@ -22,10 +22,9 @@ void main() {
 	uvec3 gid = gl_GlobalInvocationID;
 	uvec3 size = gl_NumWorkGroups * gl_WorkGroupSize;
 	uint id = gid.x + gid.y * size.x + gid.z * size.x * size.y;
-	float radius = 0.5;
 
-	// vertices[id].position = vec4(sphere(id) * 0.8, 1.0);
-	vertices[id].position = vec4(cube(id) * 0.8, 1.0);
+	vertices[id].position = vec4(sphere(id) * 0.8, 1.0);
+	// vertices[id].position = vec4(cube(id) * 0.8, 1.0);
 }
 
 // https://extremelearning.com.au/how-to-evenly-distribute-points-on-a-sphere-more-effectively-than-the-canonical-fibonacci-lattice/
@@ -43,7 +42,7 @@ vec3 sphere(uint id) {
 
 vec3 cube(uint id) {
 	uvec3 p = gl_WorkGroupID * gl_NumWorkGroups + gl_LocalInvocationID;
-	vec3 q = vec3(p) / vec3(gl_NumWorkGroups * 8);
+	vec3 q = vec3(p) / vec3(gl_NumWorkGroups);
 
 	return 2.0 * (q - vec3(0.5));
 }

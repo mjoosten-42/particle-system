@@ -25,15 +25,13 @@ void main() {
 	uvec3 gid = gl_GlobalInvocationID;
 	uvec3 size = gl_NumWorkGroups * gl_WorkGroupSize;
 	uint id = gid.x + gid.y * size.x + gid.z * size.x * size.y;
-
+	
 	update(id);
 }
 
 void update(uint id) {
 	vec2 mouse = vec2(uMouse.x, -uMouse.y) / uWindow * 2.0 - vec2(1.0, -1.0);
-	vec4 m = vec4(mouse, 0.0, 0.0);
-	m *= inverse(uView);
-	mouse = vec2(m.xy);
+	mouse = (vec4(mouse, 0.0, 0.0) * inverse(uView)).xy;
 	float dist = distance(vec3(mouse, 0.0), vertices[id].position.xyz);
 	vec3 dir = normalize(vec3(mouse, 0.0) - vertices[id].position.xyz);
 	vec3 gravity = dir * (G / pow(max(1.0, dist), 2));

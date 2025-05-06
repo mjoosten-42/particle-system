@@ -53,3 +53,8 @@ dkms.conf
 compile_commands.json
 .cache
 particle-system
+CMakeCache.txt
+CMakeFiles
+Makefile
+build
+cmake_install.cmake
