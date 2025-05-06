@@ -16,7 +16,7 @@
 #define HEIGHT 1024
 
 #define LOCAL 8
-#define SIZE 32
+#define SIZE 64
 #define PARTICLES (SIZE * SIZE * SIZE)
 
 class Vertex {

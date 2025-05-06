@@ -9,7 +9,9 @@ struct Vertex {
 	vec4 acceleration;
 };
 
-vec3 sphere(uint id);
+vec2 square(uint id, uint total);
+vec2 disk(uint id, uint total);
+vec3 sphere(uint id, uint total);
 vec3 cube(uint id);
 
 layout(std430, binding = 0) buffer VertexBuffer {
@@ -22,27 +24,52 @@ void main() {
 	uvec3 gid = gl_GlobalInvocationID;
 	uvec3 size = gl_NumWorkGroups * gl_WorkGroupSize;
 	uint id = gid.x + gid.y * size.x + gid.z * size.x * size.y;
+	
+	uvec3 g = gl_NumWorkGroups;
+	uvec3 l = gl_WorkGroupSize;
+	uint total = g.x * g.y * g.z * l.x * l.y * l.z;
 
-	vertices[id].position = vec4(sphere(id) * 0.8, 1.0);
+	// vertices[id].position = vec4(disk(id, total) * 0.8, 0.0, 1.0);
+	vertices[id].position = vec4(sphere(id, total) * 0.8, 1.0);
 	// vertices[id].position = vec4(cube(id) * 0.8, 1.0);
 }
 
-// https://extremelearning.com.au/how-to-evenly-distribute-points-on-a-sphere-more-effectively-than-the-canonical-fibonacci-lattice/
-vec3 sphere(uint id) {
-	uvec3 g = gl_NumWorkGroups;
-	uvec3 l = gl_WorkGroupSize;
-	float n = float(g.x * g.y * g.z * l.x * l.y * l.z);
+vec2 square(uint id, uint total) {
 	float i = float(id);
+	float n = float(total);
 
-	float theta = 2.0 * PI * fract(i / PHI);
-	float phi = acos(1.0 - 2.0 * i / (n - 1));
+	return vec2(fract(i / PHI), i / n);
+}
 
-	return vec3(cos(theta) * sin(phi), cos(phi), sin(theta) * sin(phi));
+vec2 disk(uint id, uint total) {
+	vec2 square = square(id, total);
+
+	float phi = 2.0 * PI * square.x;
+	float r = sqrt(square.y);
+
+	return vec2(cos(phi), sin(phi)) * r;
+}
+
+// https://extremelearning.com.au/how-to-evenly-distribute-points-on-a-sphere-more-effectively-than-the-canonical-fibonacci-lattice/
+vec3 sphere(uint id, uint total) {
+	float i = float(id);
+	float n = total;
+
+	float x = fract(i / PHI);
+	float y = i / n;
+
+	float theta = 2.0 * PI * x;
+	float phi = acos(1.0 - 2.0 * y);
+
+	vertices[id].velocity = vec4(x, y, degrees(theta), degrees(phi));
+	vertices[id].acceleration.xy = vec2(i, n);
+
+	return vec3(cos(theta) * sin(phi), sin(theta) * sin(phi), cos(phi));
 }
 
 vec3 cube(uint id) {
-	uvec3 p = gl_WorkGroupID * gl_NumWorkGroups + gl_LocalInvocationID;
-	vec3 q = vec3(p) / vec3(gl_NumWorkGroups);
+	uvec3 total = gl_NumWorkGroups * gl_WorkGroupSize;
+	vec3 q = vec3(gl_GlobalInvocationID) / vec3(total - uvec3(1));
 
 	return 2.0 * (q - vec3(0.5));
 }

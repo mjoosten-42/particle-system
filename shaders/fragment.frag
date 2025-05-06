@@ -2,7 +2,7 @@
 out vec4 FragColor;
 
 in vec3 pos;
-in vec3 vel;
+in vec4 vel;
 
 void main() {
 	vec3 color = vec3(1.0);
