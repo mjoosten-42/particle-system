@@ -4,8 +4,10 @@
 #include <string.h>
 #include <stdarg.h>
 #include <errno.h>
+#include <assert.h>
+#include <ctype.h>
 
-int psCreateProgram(int n, ...) {
+int psCreateProgram(int size, int n, ...) {
 	int program = glCreateProgram();
 	int success = 0;
 	int shaders[n];
@@ -14,7 +16,7 @@ int psCreateProgram(int n, ...) {
 	va_start(ap, n);
 
 	for (int i = 0; i < n; i++) {
-		int shader = psCreateShader(va_arg(ap, char *));
+		int shader = psCreateShader(va_arg(ap, char *), size);
 
 		if (!shader) {
 			return 0;
@@ -42,8 +44,8 @@ int psCreateProgram(int n, ...) {
 	return program;
 }
 
-int psCreateShader(const char *file) {
-	const char *buf = filetobuf(file);
+int psCreateShader(const char *file, int size) {
+	char *buf = filetobuf(file);
 	int shaderType = shadertype(file);
 	int success = 0;
 	char log[512];
@@ -53,6 +55,10 @@ int psCreateShader(const char *file) {
 	}
 
 	int shader = glCreateShader(shadertype(file));
+
+	if (shaderType == GL_COMPUTE_SHADER) {
+		editLocalSize(buf, size);
+	}
 
 	glShaderSource(shader, 1, &buf, NULL);
 	glCompileShader(shader);
@@ -67,8 +73,7 @@ int psCreateShader(const char *file) {
 	return shader;
 }
 
-// From Khronos
-const char *filetobuf(const char *file) {
+char *filetobuf(const char *file) {
     FILE *fptr = fopen(file, "rb"); /* Open file for reading */
 
     if (!fptr) /* Return NULL on failure */ {
@@ -109,6 +114,23 @@ int shadertype(const char *file) {
 	}
 
 	eprintf("%s: unknown shader extension\n", file);
+
+	return 0;
+}
+
+int editLocalSize(char *buf, int size) {
+	char *line = strstr(buf, "local_size_");
+	char *end = strchr(line, '\n');
+
+	assert(line);
+	assert(end);
+	assert(size > 0 && size < 10);
+	
+	for (; line < end; line++) {
+		if (isdigit(*line)) {
+			*line = '0' + size;
+		}
+	}
 
 	return 0;
 }

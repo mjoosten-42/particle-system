@@ -1,5 +1,10 @@
 #include "Window.hpp"
 #include <iostream>
+#include "glm/vec2.hpp"
+#include "glm/vec3.hpp"
+#include <algorithm>
+#include "glm/geometric.hpp"
+#include "glm/trigonometric.hpp"
 
 extern int g_pause;
 
@@ -23,8 +28,10 @@ Window::Window(int width, int height, const char *title) {
 		exit(EXIT_FAILURE);
 	}
 
+	glfwSetWindowUserPointer(_window, this);
 	glfwMakeContextCurrent(_window);
     glfwSetKeyCallback(_window, onKey);
+	glfwSetCursorPosCallback(_window, onCursor);
     glfwSetScrollCallback(_window, onScroll);
 	
 	int version = gladLoadGLLoader((GLADloadproc)glfwGetProcAddress);
@@ -50,6 +57,10 @@ GLFWwindow *Window::get() {
 	return _window;
 }
 
+float Window::fov() {
+	return _fov;
+}
+
 void Window::onError(int error, const char* description) {
 	std::cerr << "GLFW: " << description << " (" << error << ")\n";
 }
@@ -65,8 +76,20 @@ void Window::onKey(GLFWwindow* window, int key, int, int action, int ) {
 				break;
 		}
 	}
+
+	if (action == GLFW_PRESS || action == GLFW_REPEAT) {
+		switch (key) { }
+	}
 }
 
+void Window::onCursor(GLFWwindow* window, double x, double y) { }
+
 void Window::onScroll(GLFWwindow *window, double xoffset, double yoffset) {
-	float change = yoffset / 10.0;
+	const float sensitivity = 3.0f;
+
+	Window *self = static_cast<Window *>(glfwGetWindowUserPointer(window));
+
+	float fov = self->_fov - (sensitivity * yoffset);
+
+	self->_fov = std::clamp(fov, 0.0f, 180.0f);
 }

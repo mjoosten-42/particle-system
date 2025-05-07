@@ -10,19 +10,16 @@ layout(std430, binding = 0) buffer VertexBuffer {
     Vertex vertices[];
 };
 
-out vec3 pos;
-out vec4 vel;
-out vec4 acc;
+out Vertex vertex;
 
-uniform mat4 uView;
-uniform mat4 uProjection;
+uniform mat4 model;
+uniform mat4 view;
+uniform mat4 projection;
 
 void main() {
-	Vertex v = vertices[gl_VertexID];
+	vertex = vertices[gl_VertexID];
 
-	pos = v.position.xyz;
-	vel = v.velocity;
-	acc = v.acceleration;
+	vec4 pos = vec4(vertex.position.xyz, 1.0f);
 
-	gl_Position = vec4(pos, 1.0f) * uView;
+	gl_Position = projection * view * model * pos;
 }

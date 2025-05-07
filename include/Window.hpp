@@ -10,10 +10,12 @@
 
 class Window {
 	GLFWwindow *_window;
+	float _fov = 45.0f;
 
 	private:
 		static void onError(int, const char *);
 		static void onKey(GLFWwindow* window, int key, int scancode, int action, int mods);
+		static void onCursor(GLFWwindow* window, double x, double y);
 		static void onScroll(GLFWwindow *window, double xoffset, double yoffset);
 
 	public:
@@ -21,6 +23,7 @@ class Window {
 		~Window();
 
 		GLFWwindow *get();
+		float fov();
 };
 
 #endif

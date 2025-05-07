@@ -6,9 +6,10 @@
 
 #define eprintf(...) fprintf(stderr, __VA_ARGS__)
 
-int psCreateProgram(int n, ...);
-int psCreateShader(const char *file);
-const char *filetobuf(const char *file);
+int psCreateProgram(int size, int n, ...);
+int psCreateShader(const char *file, int size);
+char *filetobuf(const char *file);
 int shadertype(const char *file);
+int editLocalSize(char *buf, int size);
 
 #endif

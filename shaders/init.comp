@@ -18,7 +18,7 @@ layout(std430, binding = 0) buffer VertexBuffer {
     Vertex vertices[];
 };
 
-layout(local_size_x = 8, local_size_y = 8, local_size_z = 8) in;
+layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
 
 void main() {
 	uvec3 gid = gl_GlobalInvocationID;
@@ -29,9 +29,10 @@ void main() {
 	uvec3 l = gl_WorkGroupSize;
 	uint total = g.x * g.y * g.z * l.x * l.y * l.z;
 
-	// vertices[id].position = vec4(disk(id, total) * 0.8, 0.0, 1.0);
-	vertices[id].position = vec4(sphere(id, total) * 0.8, 1.0);
-	// vertices[id].position = vec4(cube(id) * 0.8, 1.0);
+	// vertices[id].position = vec4(square(id, total), 0.0, 1.0);
+	vertices[id].position = vec4(disk(id, total), 0.0, 1.0);
+	// vertices[id].position = vec4(sphere(id, total), 1.0);
+	// vertices[id].position = vec4(cube(id), 1.0);
 }
 
 vec2 square(uint id, uint total) {
@@ -60,9 +61,6 @@ vec3 sphere(uint id, uint total) {
 
 	float theta = 2.0 * PI * x;
 	float phi = acos(1.0 - 2.0 * y);
-
-	vertices[id].velocity = vec4(x, y, degrees(theta), degrees(phi));
-	vertices[id].acceleration.xy = vec2(i, n);
 
 	return vec3(cos(theta) * sin(phi), sin(theta) * sin(phi), cos(phi));
 }
