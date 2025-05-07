@@ -29,10 +29,10 @@ void main() {
 	uvec3 l = gl_WorkGroupSize;
 	uint total = g.x * g.y * g.z * l.x * l.y * l.z;
 
-	// vertices[id].position = vec4(square(id, total), 0.0, 1.0);
-	vertices[id].position = vec4(disk(id, total), 0.0, 1.0);
+	// vertices[id].position = vec4(2.0 * square(id, total) - vec2(1.0), 0.0, 1.0);
+	// vertices[id].position = vec4(disk(id, total), 0.0, 1.0);
 	// vertices[id].position = vec4(sphere(id, total), 1.0);
-	// vertices[id].position = vec4(cube(id), 1.0);
+	vertices[id].position = vec4(cube(id), 1.0);
 }
 
 vec2 square(uint id, uint total) {

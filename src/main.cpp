@@ -16,7 +16,7 @@
 #define HEIGHT 1024
 
 #define LOCAL 8
-#define SIZE 32
+#define SIZE 48
 #define PARTICLES (SIZE * SIZE * SIZE)
 
 class Vertex {
@@ -70,10 +70,11 @@ int main(int argc, char **argv) {
 	double xpos = 0.0f;
 	double ypos = 0.0f;
 
-	float lastTime = glfwGetTime();
 	float currentTime = glfwGetTime();
+	float lastTime = currentTime - 1.0f;
 
 	glClearColor(0.2f, 0.2f, 0.2f, 1.0f);
+	glEnable(GL_DEPTH_TEST);
 
 	while (!glfwWindowShouldClose(window.get())) {
 		currentTime = glfwGetTime();
@@ -85,16 +86,15 @@ int main(int argc, char **argv) {
 		glfwGetCursorPos(window.get(), &xpos, &ypos);
         glfwGetFramebufferSize(window.get(), &width, &height);
         glViewport(0, 0, width, height);
-        glClear(GL_COLOR_BUFFER_BIT);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 		glm::mat4 model = glm::mat4(1.0f);
 		glm::mat4 view = glm::mat4(1.0f);
 		glm::mat4 projection = glm::mat4(1.0f);
 
-		model = glm::rotate(model, glm::radians(0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+		model = glm::rotate(model, glm::radians(0.0f), glm::vec3(0.0f, 0.0f, 1.0f));
 		view = glm::translate(view, glm::vec3(0.0f, 0.0f, -3.0f));
 		projection = glm::perspective(glm::radians(window.fov()), (float)width / (float)height, 0.1f, 100.0f);
-
 		
 		if (!g_pause) {
 			glUseProgram(computeProgram);
