@@ -1,0 +1,67 @@
+#version 460 core
+
+// #define EARTH 6E24
+#define M 1E8
+#define G 6.674E-11
+
+struct Vertex {
+	vec3 position;
+	vec3 velocity;
+};
+
+void update(uint id);
+vec2 mouse();
+
+layout(std430, binding = 0) buffer VertexBuffer {
+    Vertex vertices[];
+};
+
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 8) in;
+
+layout(location = 1) uniform float uTime;
+layout(location = 2) uniform vec2 uMouse;
+layout(location = 3) uniform vec2 uWindow;
+layout(location = 4) uniform mat4 projection;
+
+void main() {
+	uvec3 gid = gl_GlobalInvocationID;
+	uvec3 size = gl_NumWorkGroups * gl_WorkGroupSize;
+	uint id = gid.x + gid.y * size.x + gid.z * size.x * size.y;
+	
+	update(id);
+}
+
+void update(uint id) {
+	Vertex vertex = vertices[id];
+
+	vec3 pos = vertex.position;
+	vec3 vel = vertex.velocity;
+
+	vec2 mouse = mouse();
+
+	// Note: ignores view
+	float r = distance(vec3(mouse, 0.0), pos);
+
+	// Pretend points have a radius
+	r = max(0.1, r);
+
+	float force = G * (M / pow(r, 2));
+
+	vec3 gravity = force * normalize(vec3(mouse, 0.0) - pos);
+
+	vertices[id].position += vel * uTime;
+	vertices[id].velocity += gravity * uTime;
+}
+
+vec2 mouse() {
+	vec2 ndc = vec2(
+		(uMouse.x / uWindow.x) * 2.0 - 1.0,
+		1.0 - (uMouse.y /uWindow.y) * 2.0
+	);
+	vec4 mouse = vec4(ndc, 0.0, 1.0);
+
+	mouse = inverse(projection) * mouse;
+
+	return mouse.xy;
+}
+
