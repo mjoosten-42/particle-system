@@ -6,7 +6,13 @@
 #include "glm/geometric.hpp"
 #include "glm/trigonometric.hpp"
 
+extern int reset();
 extern int g_pause;
+extern glm::vec3 cameraPos;
+extern glm::vec3 cameraFront;
+extern glm::vec3 cameraUp;
+extern float yaw;
+extern float pitch;
 
 Window::Window(int width, int height, const char *title) {
 	glfwSetErrorCallback(onError);
@@ -53,6 +59,10 @@ Window::~Window() {
 	glfwTerminate();
 }
 
+Window::operator GLFWwindow *() {
+	return _window;
+}
+
 glm::vec2 Window::getMouse() const {
 	double x;
 	double y;
@@ -60,10 +70,6 @@ glm::vec2 Window::getMouse() const {
 	glfwGetCursorPos(_window, &x, &y);
 
 	return glm::vec2(x, y);
-}
-
-Window::operator GLFWwindow *() {
-	return _window;
 }
 
 float Window::fov() {
@@ -74,7 +80,10 @@ void Window::onError(int error, const char* description) {
 	std::cerr << "GLFW: " << description << " (" << error << ")\n";
 }
 
-void Window::onKey(GLFWwindow* window, int key, int, int action, int ) {
+void Window::onKey(GLFWwindow* window, int key, int, int action, int) {
+	Window *self = static_cast<Window *>(glfwGetWindowUserPointer(window));
+	float cameraSpeed = 0.1f;
+
 	if (action == GLFW_PRESS) {
 		switch (key) {
 			case GLFW_KEY_ESCAPE:
@@ -82,16 +91,61 @@ void Window::onKey(GLFWwindow* window, int key, int, int action, int ) {
 				break;
 			case GLFW_KEY_P:
 				g_pause = !g_pause;
+				
+				glfwSetInputMode(window, GLFW_CURSOR, g_pause ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
+				break;
+			case GLFW_KEY_R:
+				reset();
 				break;
 		}
 	}
 
+	// TODO: deltatime
 	if (action == GLFW_PRESS || action == GLFW_REPEAT) {
-		switch (key) { }
+		switch (key) {
+			case GLFW_KEY_W:
+				cameraPos += cameraSpeed * cameraFront;
+				break;
+			case GLFW_KEY_S:
+				cameraPos -= cameraSpeed * cameraFront;
+				break;
+			case GLFW_KEY_A:
+				cameraPos -= glm::normalize(glm::cross(cameraFront, cameraUp)) * cameraSpeed;
+				break;
+			case GLFW_KEY_D:
+				cameraPos += glm::normalize(glm::cross(cameraFront, cameraUp)) * cameraSpeed;
+				break;
+			case GLFW_KEY_Q:
+				cameraPos -= cameraUp * cameraSpeed;
+				break;
+			case GLFW_KEY_E:
+				cameraPos += cameraUp * cameraSpeed;
+				break;
+		}
 	}
 }
 
-void Window::onCursor(GLFWwindow* window, double x, double y) { }
+void Window::onCursor(GLFWwindow* window, double x, double y) {
+	const float sensitivity = 0.02f;
+
+	Window *self = static_cast<Window *>(glfwGetWindowUserPointer(window));
+
+	glm::vec2 mouse = glm::vec2(x, y);
+
+	if (self->_mouse.x == -1.0f) {
+		self->_mouse = mouse;
+		return;
+	}
+
+	glm::vec2 delta = (mouse - self->_mouse) * sensitivity;
+
+	self->_mouse = mouse;
+
+	if (g_pause) {
+		yaw += delta.x;
+		pitch = std::clamp(pitch - delta.y, -89.0f, 89.0f);
+	}
+}
 
 void Window::onScroll(GLFWwindow *window, double xoffset, double yoffset) {
 	const float sensitivity = 3.0f;
@@ -100,5 +154,5 @@ void Window::onScroll(GLFWwindow *window, double xoffset, double yoffset) {
 
 	float fov = self->_fov - (sensitivity * yoffset);
 
-	self->_fov = std::clamp(fov, 0.0f, 180.0f);
+	self->_fov = std::clamp(fov, 15.0f, 165.0f);
 }

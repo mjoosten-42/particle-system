@@ -12,36 +12,45 @@
 #include <string>
 #include "Window.hpp"
 #include "Shader.hpp"
+#include <cmath>
 
 #define WIDTH 1024
 #define HEIGHT 1024
 
-#define LOCAL 8
-#define SIZE 128
+#define LOCAL 1
+#define SIZE 48
 #define PARTICLES (SIZE * SIZE * SIZE)
 
-class Vertex {
+struct alignas(32) Vertex {
 	glm::vec3 pos;
 	glm::vec3 vel;
 };
 
 int g_pause = 1;
 
+glm::vec3 cameraPos = glm::vec3(0.0f, 0.0f, 3.0f);
+glm::vec3 cameraFront = glm::vec3(0.0f, 0.0f, -1.0f);
+glm::vec3 cameraUp = glm::vec3(0.0f, 1.0f, 0.0f);
+
+float yaw = -90.0f;
+float pitch = 0.0f;
+
+void reset();
+
 int main(int argc, char **argv) {
 	Window window = Window();
 	int size = SIZE / LOCAL;
 
-	int initProgram = psCreateProgram(LOCAL, 1, "shaders/init.comp");
 	int shaderProgram = psCreateProgram(LOCAL, 2, "shaders/vertex.vert", "shaders/fragment.frag");
 	int computeProgram = psCreateProgram(LOCAL, 1, "shaders/compute.comp");
 
-	if (!initProgram || !computeProgram || !shaderProgram) {
+	if (!computeProgram || !shaderProgram) {
 		exit(EXIT_FAILURE);
 	}
 
 	glfwShowWindow(window);
 
-	// eprintf("Particles: %d\n", PARTICLES);
+	eprintf("Particles: %d\n", PARTICLES);
 
 	GLuint vao, ssbo;
 
@@ -57,10 +66,7 @@ int main(int argc, char **argv) {
 	glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
 
 	// Run init shader once
-	glUseProgram(initProgram);
-	glDispatchCompute(size, size, size);
-	glMemoryBarrier(GL_ALL_BARRIER_BITS);
-	glUseProgram(0);
+	reset();
 
 	glBindVertexArray(0);
 
@@ -79,6 +85,8 @@ int main(int argc, char **argv) {
 	Shader drawing(shaderProgram);
 	Shader physics(computeProgram);
 
+	glfwSetInputMode(window, GLFW_CURSOR, g_pause ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
+
 	while (!glfwWindowShouldClose(window)) {
 		currentTime = glfwGetTime();
 		float delta = currentTime - lastTime;
@@ -94,12 +102,18 @@ int main(int argc, char **argv) {
 		glm::vec2 cursor = window.getMouse();
 		glm::vec2 windowSize = glm::vec2(width, height);
 
-		glm::mat4 model = glm::mat4(1.0f);
 		glm::mat4 view = glm::mat4(1.0f);
+		glm::mat4 model = glm::mat4(1.0f);
 		glm::mat4 projection = glm::mat4(1.0f);
 
+		cameraFront = glm::normalize(glm::vec3(
+			cos(glm::radians(yaw)) * cos(glm::radians(pitch)),
+			sin(glm::radians(pitch)),
+			sin(glm::radians(yaw)) * cos(glm::radians(pitch))
+		));
+
+		view = glm::lookAt(cameraPos, cameraPos + cameraFront, cameraUp);
 		model = glm::rotate(model, glm::radians(0.0f), glm::vec3(0.0f, 0.0f, 1.0f));
-		view = glm::translate(view, glm::vec3(0.0f, 0.0f, -3.0f));
 		projection = glm::perspective(glm::radians(window.fov()), (float)width / (float)height, 0.1f, 100.0f);
 		
 		if (!g_pause) {
@@ -128,3 +142,16 @@ int main(int argc, char **argv) {
     }
 }
 
+void reset() {
+	int initProgram = psCreateProgram(LOCAL, 1, "shaders/init.comp");
+	int size = SIZE / LOCAL;
+
+	if (!initProgram) {
+		exit(EXIT_FAILURE);
+	}
+	
+	glUseProgram(initProgram);
+	glDispatchCompute(size, size, size);
+	glMemoryBarrier(GL_ALL_BARRIER_BITS);
+	glUseProgram(0);
+}

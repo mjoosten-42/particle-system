@@ -5,6 +5,7 @@
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 #include <glm/vec2.hpp>
+#include <map>
 
 #define WIDTH 1024
 #define HEIGHT 1024
@@ -12,6 +13,7 @@
 class Window {
 	GLFWwindow *_window;
 	float _fov = 45.0f;
+	glm::vec2 _mouse = glm::vec2(-1.0f);
 
 	private:
 		static void onError(int, const char *);

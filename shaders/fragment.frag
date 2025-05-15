@@ -22,7 +22,7 @@ void main() {
 vec3 _distance(vec3 pos) {
 	float ratio = distance(vec3(0.0), pos) / 10.0;
 	
-	return vec3(0.2, 1.0 - ratio, 1.0);
+	return vec3(0.2, clamp(1.0 - ratio, 0.2, 1.0), 1.0);
 }
 
 vec3 normal(vec3 pos) {
