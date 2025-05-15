@@ -4,6 +4,7 @@
 #include <memory>
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
+#include <glm/vec2.hpp>
 
 #define WIDTH 1024
 #define HEIGHT 1024
@@ -22,7 +23,10 @@ class Window {
 		Window(int width = WIDTH, int height = HEIGHT, const char *title = "particle-system");
 		~Window();
 
-		GLFWwindow *get();
+		operator GLFWwindow *();
+
+		glm::vec2 getMouse() const;
+
 		float fov();
 };
 

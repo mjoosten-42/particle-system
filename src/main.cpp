@@ -11,18 +11,18 @@
 #include "glm/gtc/type_ptr.hpp"
 #include <string>
 #include "Window.hpp"
+#include "Shader.hpp"
 
 #define WIDTH 1024
 #define HEIGHT 1024
 
 #define LOCAL 8
-#define SIZE 48
+#define SIZE 128
 #define PARTICLES (SIZE * SIZE * SIZE)
 
 class Vertex {
-	glm::vec4 pos;
-	glm::vec4 vel;
-	glm::vec4 acc;
+	glm::vec3 pos;
+	glm::vec3 vel;
 };
 
 int g_pause = 1;
@@ -32,16 +32,16 @@ int main(int argc, char **argv) {
 	int size = SIZE / LOCAL;
 
 	int initProgram = psCreateProgram(LOCAL, 1, "shaders/init.comp");
-	int computeProgram = psCreateProgram(LOCAL, 1, "shaders/compute.comp");
 	int shaderProgram = psCreateProgram(LOCAL, 2, "shaders/vertex.vert", "shaders/fragment.frag");
+	int computeProgram = psCreateProgram(LOCAL, 1, "shaders/compute.comp");
 
 	if (!initProgram || !computeProgram || !shaderProgram) {
 		exit(EXIT_FAILURE);
 	}
 
-	glfwShowWindow(window.get());
+	glfwShowWindow(window);
 
-	eprintf("Particles: %d\n", PARTICLES);
+	// eprintf("Particles: %d\n", PARTICLES);
 
 	GLuint vao, ssbo;
 
@@ -76,17 +76,23 @@ int main(int argc, char **argv) {
 	glClearColor(0.2f, 0.2f, 0.2f, 1.0f);
 	glEnable(GL_DEPTH_TEST);
 
-	while (!glfwWindowShouldClose(window.get())) {
+	Shader drawing(shaderProgram);
+	Shader physics(computeProgram);
+
+	while (!glfwWindowShouldClose(window)) {
 		currentTime = glfwGetTime();
 		float delta = currentTime - lastTime;
 		lastTime = currentTime;
 		int fps = 1.0 / delta;
 
 		// eprintf("Fps: %-8d\r", fps);
-		glfwGetCursorPos(window.get(), &xpos, &ypos);
-        glfwGetFramebufferSize(window.get(), &width, &height);
+		glfwGetCursorPos(window, &xpos, &ypos);
+        glfwGetFramebufferSize(window, &width, &height);
         glViewport(0, 0, width, height);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+		
+		glm::vec2 cursor = window.getMouse();
+		glm::vec2 windowSize = glm::vec2(width, height);
 
 		glm::mat4 model = glm::mat4(1.0f);
 		glm::mat4 view = glm::mat4(1.0f);
@@ -97,26 +103,27 @@ int main(int argc, char **argv) {
 		projection = glm::perspective(glm::radians(window.fov()), (float)width / (float)height, 0.1f, 100.0f);
 		
 		if (!g_pause) {
-			glUseProgram(computeProgram);
-			glUniform1f(glGetUniformLocation(computeProgram, "uTime"), delta);
-			glUniform2f(glGetUniformLocation(computeProgram, "uMouse"), (float)xpos, (float)ypos);
-			glUniform2f(glGetUniformLocation(computeProgram, "uWindow"), (float)width, (float)height);
+			physics.use();
+			physics.uniform("uTime", delta);
+			physics.uniform("uMouse", cursor);
+			physics.uniform("uWindow", windowSize);
+			physics.uniform("projection", projection);
 			glDispatchCompute(size, size, size);
 			glMemoryBarrier(GL_ALL_BARRIER_BITS);
 			glUseProgram(0);
 		}
 
 		glBindVertexArray(vao);
-		glUseProgram(shaderProgram);
-		glUniform2f(glGetUniformLocation(shaderProgram, "uMouse"), (float)xpos, (float)ypos);
-		glUniformMatrix4fv(glGetUniformLocation(shaderProgram, "model"), 1, GL_FALSE, glm::value_ptr(model));
-		glUniformMatrix4fv(glGetUniformLocation(shaderProgram, "view"), 1, GL_FALSE, glm::value_ptr(view));
-		glUniformMatrix4fv(glGetUniformLocation(shaderProgram, "projection"), 1, GL_FALSE, glm::value_ptr(projection));
+		drawing.use();
+		drawing.uniform("uMouse", cursor);
+		drawing.uniform("model", model);
+		drawing.uniform("view", view);
+		drawing.uniform("projection", projection);
 		glDrawArrays(GL_POINTS, 0, PARTICLES);
 		glUseProgram(0);
 		glBindVertexArray(0);
 
-        glfwSwapBuffers(window.get());
+        glfwSwapBuffers(window);
         glfwPollEvents();
     }
 }

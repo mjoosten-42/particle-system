@@ -2,17 +2,23 @@
 #define SHADER_HPP
 
 #include "glm/vec2.hpp"
-#include "glm/mat4.hpp"
+#include "glm/mat4x4.hpp"
+#include <map>
+#include <string>
+#include "glad/glad.h"
+#include "GLFW/glfw3.h"
 
 class Shader {
-	int _shader;
+	GLuint _shader;
 
 	public:
 		Shader(int shader);
 
-		void use();
+		void use() const;
 
-		void uniform(float f);
+		void uniform(std::string_view name, float f) const;
+		void uniform(std::string_view name, glm::vec2 &vec) const;
+		void uniform(std::string_view name, glm::mat4 &mat) const;
 };
 
 #endif

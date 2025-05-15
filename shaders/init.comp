@@ -4,9 +4,8 @@
 #define PHI ((sqrt(5) + 1.0) / 2.0)
 
 struct Vertex {
-	vec4 position;
-	vec4 velocity;
-	vec4 acceleration;
+	vec3 position;
+	vec3 velocity;
 };
 
 vec2 square(uint id, uint total);
@@ -18,7 +17,7 @@ layout(std430, binding = 0) buffer VertexBuffer {
     Vertex vertices[];
 };
 
-layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 8) in;
 
 void main() {
 	uvec3 gid = gl_GlobalInvocationID;
@@ -29,10 +28,10 @@ void main() {
 	uvec3 l = gl_WorkGroupSize;
 	uint total = g.x * g.y * g.z * l.x * l.y * l.z;
 
-	// vertices[id].position = vec4(2.0 * square(id, total) - vec2(1.0), 0.0, 1.0);
-	// vertices[id].position = vec4(disk(id, total), 0.0, 1.0);
-	// vertices[id].position = vec4(sphere(id, total), 1.0);
-	vertices[id].position = vec4(cube(id), 1.0);
+	// vertices[id].position = vec3(2.0 * square(id, total) - vec2(1.0), 0.0);
+	// vertices[id].position = vec3(disk(id, total), 0.0);
+	// vertices[id].position = sphere(id, total);
+	vertices[id].position = cube(id);
 }
 
 vec2 square(uint id, uint total) {

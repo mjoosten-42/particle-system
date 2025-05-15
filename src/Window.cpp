@@ -44,8 +44,8 @@ Window::Window(int width, int height, const char *title) {
 
 	glfwSwapInterval(0); // Disable vsync
 	
-	std::cout << "GLFW " << glfwGetVersionString() << std::endl;
-	std::cout << "OpenGL " << glGetString(GL_VERSION) << std::endl;
+	// std::cout << "GLFW " << glfwGetVersionString() << std::endl;
+	// std::cout << "OpenGL " << glGetString(GL_VERSION) << std::endl;
 }
 
 Window::~Window() {
@@ -53,7 +53,16 @@ Window::~Window() {
 	glfwTerminate();
 }
 
-GLFWwindow *Window::get() {
+glm::vec2 Window::getMouse() const {
+	double x;
+	double y;
+
+	glfwGetCursorPos(_window, &x, &y);
+
+	return glm::vec2(x, y);
+}
+
+Window::operator GLFWwindow *() {
 	return _window;
 }
 
