@@ -5,7 +5,13 @@ project(particle-system LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED TRUE)
 
-set(SOURCES lib/glad/src/glad.c src/main.cpp src/shaders.cpp src/Window.cpp src/Shader.cpp)
+set(SOURCES lib/glad/src/glad.c
+	src/main.cpp
+	src/shaders.cpp
+	src/Window.cpp
+	src/Shader.cpp
+	src/Camera.cpp
+)
 
 add_executable(particle-system ${SOURCES})
 

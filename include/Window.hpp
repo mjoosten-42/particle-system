@@ -1,18 +1,16 @@
 #ifndef WINDOW_HPP
 #define WINDOW_HPP
 
-#include <memory>
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 #include <glm/vec2.hpp>
-#include <map>
+#include "Camera.hpp"
 
-#define WIDTH 1024
-#define HEIGHT 1024
+#define WIDTH 1920
+#define HEIGHT 1080
 
 class Window {
 	GLFWwindow *_window;
-	float _fov = 45.0f;
 	glm::vec2 _mouse = glm::vec2(-1.0f);
 
 	private:
@@ -22,6 +20,8 @@ class Window {
 		static void onScroll(GLFWwindow *window, double xoffset, double yoffset);
 
 	public:
+		Camera camera;
+
 		Window(int width = WIDTH, int height = HEIGHT, const char *title = "particle-system");
 		~Window();
 

@@ -28,8 +28,6 @@ void main() {
 	uvec3 l = gl_WorkGroupSize;
 	uint total = g.x * g.y * g.z * l.x * l.y * l.z;
 
-	// vertices[id].pos = vec3(2.0 * (square(id, total) - vec2(0.5)), 0.0);
-	// vertices[id].pos = vec3(disk(id, total), 0.0);
 	vertices[id].pos = sphere(id, total);
 	// vertices[id].pos = cube(id);
 

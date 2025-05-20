@@ -1,6 +1,7 @@
 #include "ps.hpp"
 
 #include <stdlib.h>
+#include "Camera.hpp"
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
@@ -14,11 +15,8 @@
 #include "Shader.hpp"
 #include <cmath>
 
-#define WIDTH 1024
-#define HEIGHT 1024
-
-#define LOCAL 1
-#define SIZE 48
+#define LOCAL 4
+#define SIZE 100
 #define PARTICLES (SIZE * SIZE * SIZE)
 
 struct alignas(32) Vertex {
@@ -28,18 +26,13 @@ struct alignas(32) Vertex {
 
 int g_pause = 1;
 
-glm::vec3 cameraPos = glm::vec3(0.0f, 0.0f, 3.0f);
-glm::vec3 cameraFront = glm::vec3(0.0f, 0.0f, -1.0f);
-glm::vec3 cameraUp = glm::vec3(0.0f, 1.0f, 0.0f);
-
-float yaw = -90.0f;
-float pitch = 0.0f;
-
 void reset();
 
 int main(int argc, char **argv) {
 	Window window = Window();
 	int size = SIZE / LOCAL;
+
+	Camera camera = Camera(glm::vec3(0.0f, 0.0f, 3.0f));
 
 	int shaderProgram = psCreateProgram(LOCAL, 2, "shaders/vertex.vert", "shaders/fragment.frag");
 	int computeProgram = psCreateProgram(LOCAL, 1, "shaders/compute.comp");
@@ -79,7 +72,7 @@ int main(int argc, char **argv) {
 	float currentTime = glfwGetTime();
 	float lastTime = currentTime - 1.0f;
 
-	glClearColor(0.2f, 0.2f, 0.2f, 1.0f);
+	// glClearColor(0.2f, 0.2f, 0.2f, 1.0f);
 	glEnable(GL_DEPTH_TEST);
 
 	Shader drawing(shaderProgram);
@@ -102,23 +95,15 @@ int main(int argc, char **argv) {
 		glm::vec2 cursor = window.getMouse();
 		glm::vec2 windowSize = glm::vec2(width, height);
 
-		glm::mat4 view = glm::mat4(1.0f);
-		glm::mat4 model = glm::mat4(1.0f);
-		glm::mat4 projection = glm::mat4(1.0f);
+		window.camera.ratio = (float)width / (float)height;
 
-		cameraFront = glm::normalize(glm::vec3(
-			cos(glm::radians(yaw)) * cos(glm::radians(pitch)),
-			sin(glm::radians(pitch)),
-			sin(glm::radians(yaw)) * cos(glm::radians(pitch))
-		));
-
-		view = glm::lookAt(cameraPos, cameraPos + cameraFront, cameraUp);
-		model = glm::rotate(model, glm::radians(0.0f), glm::vec3(0.0f, 0.0f, 1.0f));
-		projection = glm::perspective(glm::radians(window.fov()), (float)width / (float)height, 0.1f, 100.0f);
+		glm::mat4 view = window.camera.getView();
+		glm::mat4 model = window.camera.getModel();
+		glm::mat4 projection = window.camera.getProjection();
 		
 		if (!g_pause) {
 			physics.use();
-			physics.uniform("uTime", delta);
+			physics.uniform("deltaTime", delta);
 			physics.uniform("uMouse", cursor);
 			physics.uniform("uWindow", windowSize);
 			physics.uniform("projection", projection);
