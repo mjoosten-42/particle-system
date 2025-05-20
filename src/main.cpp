@@ -26,7 +26,7 @@ struct alignas(32) Vertex {
 
 int g_pause = 1;
 
-void reset();
+void place();
 
 int main(int argc, char **argv) {
 	Window window = Window();
@@ -43,7 +43,7 @@ int main(int argc, char **argv) {
 
 	glfwShowWindow(window);
 
-	eprintf("Particles: %d\n", PARTICLES);
+	// eprintf("Particles: %d\n", PARTICLES);
 
 	GLuint vao, ssbo;
 
@@ -59,7 +59,7 @@ int main(int argc, char **argv) {
 	glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
 
 	// Run init shader once
-	reset();
+	place();
 
 	glBindVertexArray(0);
 
@@ -91,22 +91,33 @@ int main(int argc, char **argv) {
         glfwGetFramebufferSize(window, &width, &height);
         glViewport(0, 0, width, height);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-		
-		glm::vec2 cursor = window.getMouse();
-		glm::vec2 windowSize = glm::vec2(width, height);
 
+		window.processInput();		
 		window.camera.ratio = (float)width / (float)height;
 
+		// Skipping worldToLocal since all point start in NDC
 		glm::mat4 view = window.camera.getView();
-		glm::mat4 model = window.camera.getModel();
 		glm::mat4 projection = window.camera.getProjection();
-		
+
 		if (!g_pause) {
+			// Convert mouse position into world position, assumings it's on a
+			// plane the same direction as the screen, starting at 0, 0, 0
+			glm::vec4 gravity = glm::vec4(xpos / (float)width * 2.0f - 1.0f, 1.0 - ypos / (float)height * 2.0f, -1.0f, 1.0f);
+
+			gravity = glm::inverse(projection) * gravity;
+			gravity = glm::vec4(gravity.x, gravity.y, -1.0f, 0.0f);
+			gravity = glm::inverse(view) * gravity;
+
+			glm::vec3 dir = glm::normalize(glm::vec3(gravity));
+			glm::vec3 pos = glm::vec3(glm::inverse(view)[3]);
+
+			float t = glm::dot(glm::vec3(0.0f) - pos, dir) / glm::dot(dir, dir);
+
+			glm::vec3 attractor = pos + t * dir;
+		
 			physics.use();
 			physics.uniform("deltaTime", delta);
-			physics.uniform("uMouse", cursor);
-			physics.uniform("uWindow", windowSize);
-			physics.uniform("projection", projection);
+			physics.uniform("attractor", attractor);
 			glDispatchCompute(size, size, size);
 			glMemoryBarrier(GL_ALL_BARRIER_BITS);
 			glUseProgram(0);
@@ -114,8 +125,6 @@ int main(int argc, char **argv) {
 
 		glBindVertexArray(vao);
 		drawing.use();
-		drawing.uniform("uMouse", cursor);
-		drawing.uniform("model", model);
 		drawing.uniform("view", view);
 		drawing.uniform("projection", projection);
 		glDrawArrays(GL_POINTS, 0, PARTICLES);
@@ -127,7 +136,7 @@ int main(int argc, char **argv) {
     }
 }
 
-void reset() {
+void place() {
 	int initProgram = psCreateProgram(LOCAL, 1, "shaders/init.comp");
 	int size = SIZE / LOCAL;
 

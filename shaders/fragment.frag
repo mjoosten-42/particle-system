@@ -1,21 +1,17 @@
 #version 460 core
 
 struct Vertex {
-	vec3 position;
-	vec3 velocity;
+	vec3 pos;
+	vec3 vel;
 };
 
-vec3 normal(vec3 pos);
-
-out vec4 FragColor;
 in Vertex vertex;
 
+out vec4 FragColor;
+
 void main() {
-	vec3 color = normal(vertex.position);
+	vec3 color = normalize(vertex.pos - vec3(0.0)) + vec3(0.5);
 
 	FragColor = vec4(color, 1.0);
 }
 
-vec3 normal(vec3 pos) {
-	return normalize(pos - vec3(0.0)) + vec3(0.5);
-}

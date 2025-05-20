@@ -1,8 +1,8 @@
 #version 460 core
 
 struct Vertex {
-	vec3 position;
-	vec3 velocity;
+	vec3 pos;
+	vec3 vel;
 };
 
 layout(std430, binding = 0) buffer VertexBuffer {
@@ -18,7 +18,7 @@ uniform mat4 projection;
 void main() {
 	vertex = vertices[gl_VertexID];
 
-	vec4 pos = vec4(vertex.position, 1.0f);
+	vec4 pos = vec4(vertex.pos, 1.0f);
 
-	gl_Position = projection * view * model * pos;
+	gl_Position = projection * view * pos;
 }

@@ -19,6 +19,12 @@ void Shader::uniform(std::string_view name, glm::vec2 &vec) const {
 	glUniform2f(location, vec.x, vec.y);
 }
 
+void Shader::uniform(std::string_view name, glm::vec3 &vec) const {
+	int location = glGetUniformLocation(_shader, name.data());
+
+	glUniform3f(location, vec.x, vec.y, vec.z);
+}
+
 void Shader::uniform(std::string_view name, glm::mat4 &mat) const {
 	int location = glGetUniformLocation(_shader, name.data());
 

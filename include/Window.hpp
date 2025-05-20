@@ -27,7 +27,7 @@ class Window {
 
 		operator GLFWwindow *();
 
-		glm::vec2 getMouse() const;
+		void processInput();
 
 		float fov();
 };

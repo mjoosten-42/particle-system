@@ -8,10 +8,7 @@ glm::mat4 Camera::getView() {
 }
 
 glm::mat4 Camera::getModel() {
-	return  glm::mat4(1.0f);
-
-	// No rotation
-	// glm::rotate(model, glm::radians(0.0f), glm::vec3(0.0f, 0.0f, 1.0f));
+	return glm::rotate(glm::mat4(1.0f), glm::radians(0.0f), glm::vec3(0.0f, 0.0f, 1.0f));
 }
 
 glm::mat4 Camera::getProjection() {

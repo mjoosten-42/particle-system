@@ -6,7 +6,7 @@
 #include "glm/geometric.hpp"
 #include "glm/trigonometric.hpp"
 
-extern int reset();
+extern int place();
 extern int g_pause;
 
 Window::Window(int width, int height, const char *title) {
@@ -60,13 +60,32 @@ Window::operator GLFWwindow *() {
 	return _window;
 }
 
-glm::vec2 Window::getMouse() const {
-	double x;
-	double y;
+void Window::processInput() {
+	const float speed = 0.02f;
 
-	glfwGetCursorPos(_window, &x, &y);
+	if (glfwGetKey(this->_window, GLFW_KEY_W)) {
+		camera.pos += camera.front * speed;
+	}
 
-	return glm::vec2(x, y);
+	if (glfwGetKey(this->_window, GLFW_KEY_S)) {
+		camera.pos -= camera.front * speed;
+	}
+
+	if (glfwGetKey(this->_window, GLFW_KEY_A)) {
+		camera.pos -= glm::normalize(glm::cross(camera.front, camera.up)) * speed;
+	}
+
+	if (glfwGetKey(this->_window, GLFW_KEY_D)) {
+		camera.pos += glm::normalize(glm::cross(camera.front, camera.up)) * speed;
+	}
+
+	if (glfwGetKey(this->_window, GLFW_KEY_Q)) {
+		camera.pos -= camera.up * speed;
+	}
+
+	if (glfwGetKey(this->_window, GLFW_KEY_E)) {
+		camera.pos += camera.up * speed;
+	}
 }
 
 void Window::onError(int error, const char* description) {
@@ -75,7 +94,6 @@ void Window::onError(int error, const char* description) {
 
 void Window::onKey(GLFWwindow* window, int key, int, int action, int) {
 	Window *self = static_cast<Window *>(glfwGetWindowUserPointer(window));
-	float cameraSpeed = 0.1f;
 
 	if (action == GLFW_PRESS) {
 		switch (key) {
@@ -88,31 +106,7 @@ void Window::onKey(GLFWwindow* window, int key, int, int action, int) {
 				glfwSetInputMode(window, GLFW_CURSOR, g_pause ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
 				break;
 			case GLFW_KEY_R:
-				reset();
-				break;
-		}
-	}
-
-	// TODO: deltatime
-	if (action == GLFW_PRESS || action == GLFW_REPEAT) {
-		switch (key) {
-			case GLFW_KEY_W:
-				self->camera.pos += self->camera.speed * self->camera.front;
-				break;
-			case GLFW_KEY_S:
-				self->camera.pos -= self->camera.speed * self->camera.front;
-				break;
-			case GLFW_KEY_A:
-				self->camera.pos -= glm::normalize(glm::cross(self->camera.front, self->camera.up)) * self->camera.speed;
-				break;
-			case GLFW_KEY_D:
-				self->camera.pos += glm::normalize(glm::cross(self->camera.front, self->camera.up)) * self->camera.speed;
-				break;
-			case GLFW_KEY_Q:
-				self->camera.pos -= self->camera.up * self->camera.speed;
-				break;
-			case GLFW_KEY_E:
-				self->camera.pos += self->camera.up * self->camera.speed;
+				place();
 				break;
 		}
 	}

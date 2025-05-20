@@ -18,6 +18,7 @@ class Shader {
 
 		void uniform(std::string_view name, float f) const;
 		void uniform(std::string_view name, glm::vec2 &vec) const;
+		void uniform(std::string_view name, glm::vec3 &vec) const;
 		void uniform(std::string_view name, glm::mat4 &mat) const;
 };
 
