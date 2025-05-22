@@ -1,5 +1,6 @@
 #include "ps.hpp"
 
+#include <list>
 #include <stdlib.h>
 #include "Camera.hpp"
 #include <stdio.h>
@@ -15,6 +16,7 @@
 #include "Shader.hpp"
 #include <cmath>
 #include "Character.hpp"
+#include <numeric>
 
 #include <ft2build.h>
 #include FT_FREETYPE_H
@@ -22,6 +24,7 @@
 #define LOCAL 4
 #define SIZE 100
 #define PARTICLES (SIZE * SIZE * SIZE)
+#define FPSWINDOW 60
 
 struct alignas(32) Vertex {
 	glm::vec3 pos;
@@ -63,9 +66,7 @@ int main(int argc, char **argv) {
 	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 
 	for (unsigned char c = 0; c < 128; c++) {
-		Character character(face, c);
-
-		characters.insert({ c, character });
+		characters.insert({ c, Character(face, c) });
 	}
 
 	FT_Done_Face(face);
@@ -97,7 +98,7 @@ int main(int argc, char **argv) {
 
 	glGenBuffers(1, &vbo);
 	glBindBuffer(GL_ARRAY_BUFFER, vbo);
-	glBufferData(GL_ARRAY_BUFFER, sizeof(glm::vec4) * 6, NULL, GL_DYNAMIC_DRAW);
+	glBufferData(GL_ARRAY_BUFFER, sizeof(glm::vec4) * 4, NULL, GL_DYNAMIC_DRAW);
 	glEnableVertexAttribArray(0);
 	glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, sizeof(glm::vec4), 0);
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
@@ -123,6 +124,8 @@ int main(int argc, char **argv) {
 	Shader drawing(shaderProgram);
 	Shader physics(computeProgram);
 	Shader text(textProgram);
+		
+	std::list<int> rollingFps(FPSWINDOW, 60);
 
 	while (!glfwWindowShouldClose(window)) {
 		int size = SIZE / LOCAL;
@@ -145,11 +148,9 @@ int main(int argc, char **argv) {
 		glm::mat4 view = window.camera.getView();
 		glm::mat4 projection = window.camera.getProjection();
 	
-		glm::mat4 textProjection = glm::ortho(0.0f, (float)width, 0.0f, (float)height);
-
 		if (!g_pause) {
 			// Convert mouse position into world position, assumings it's on a
-			// plane the same direction as the screen, starting at 0, 0, 0
+			// plane with camera ray as normal, starting at 0, 0, 0
 			glm::vec4 gravity = glm::vec4(xpos / (float)width * 2.0f - 1.0f, 1.0 - ypos / (float)height * 2.0f, -1.0f, 1.0f);
 
 			gravity = glm::inverse(projection) * gravity;
@@ -161,11 +162,11 @@ int main(int argc, char **argv) {
 
 			float t = glm::dot(glm::vec3(0.0f) - pos, dir) / glm::dot(dir, dir);
 
-			glm::vec3 attractor = pos + t * dir;
+			glm::vec3 body = pos + t * dir;
 		
 			physics.use();
 			physics.uniform("deltaTime", delta);
-			physics.uniform("attractor", attractor);
+			physics.uniform("body", body);
 			glDispatchCompute(size, size, size);
 			glMemoryBarrier(GL_ALL_BARRIER_BITS);
 		}
@@ -177,9 +178,20 @@ int main(int argc, char **argv) {
 		glDrawArrays(GL_POINTS, 0, PARTICLES);
 		glBindVertexArray(0);
 
+		rollingFps.push_back(fps);
+		rollingFps.pop_front();
+
+		int avg = std::accumulate(rollingFps.begin(), rollingFps.end(), 0, [](int sum, int fps) { return sum + fps; }) / FPSWINDOW;
+
+		// Either this or implement std::format
+		char buf[64] = { 0 };
+		sprintf(buf, "fps: %d", avg);
+
+		glm::mat4 textProjection = glm::ortho(0.0f, (float)width, 0.0f, (float)height);
+
 		text.use();
 		text.uniform("projection", textProjection);
-		renderText(text, "fps: ", vao, vbo, characters, { 5.0f, height - 50.0f }, 1.0f);
+		renderText(text, std::string(buf), vao, vbo, characters, { 5.0f, height - 50.0f }, 1.0f);
 
         glfwSwapBuffers(window);
         glfwPollEvents();
@@ -212,10 +224,8 @@ void renderText(Shader shader, std::string text, GLuint vao, GLuint vbo, std::ma
 		float w = ch.size.x * scale;
 		float h = ch.size.y * scale;
 
-		glm::vec4 vertices[6] = {
-			{ x, y + h, 0.0f, 0.0f },
+		glm::vec4 vertices[4] = {
 			{ x, y, 0.0f, 1.0f },
-			{ x + w, y, 1.0f, 1.0f },
 			{ x, y + h, 0.0f, 0.0f },
 			{ x + w, y, 1.0f, 1.0f },
 			{ x + w, y + h, 1.0f, 0.0f },
@@ -225,7 +235,7 @@ void renderText(Shader shader, std::string text, GLuint vao, GLuint vbo, std::ma
 		glBindBuffer(GL_ARRAY_BUFFER, vbo);
 		glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertices), vertices);
 		glBindBuffer(GL_ARRAY_BUFFER, 0);
-		glDrawArrays(GL_TRIANGLES, 0, 6);
+		glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 
 		start.x += (ch.advance / 64) * scale;
 	}

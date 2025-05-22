@@ -18,7 +18,7 @@ layout(std430, binding = 0) buffer VertexBuffer {
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 8) in;
 
 layout(location = 1) uniform float deltaTime;
-layout(location = 2) uniform vec3 attractor;
+layout(location = 2) uniform vec3 body;
 
 void main() {
 	uvec3 gid = gl_GlobalInvocationID;
@@ -27,14 +27,14 @@ void main() {
 	
 	Vertex vertex = vertices[id];
 
-	float r = distance(attractor, vertex.pos);
+	float r = distance(body, vertex.pos);
 
 	// Pretend points have a radius
 	r = max(0.1, r);
 
 	float force = G * (M / (r * r));
 
-	vec3 gravity = force * normalize(attractor - vertex.pos);
+	vec3 gravity = force * normalize(body - vertex.pos);
 
 	vertices[id].pos += vertex.vel * deltaTime;
 	vertices[id].vel += gravity * deltaTime;
