@@ -36,6 +36,7 @@ Window::Window(int width, int height, const char *title) {
     glfwSetKeyCallback(_window, onKey);
 	glfwSetCursorPosCallback(_window, onCursor);
     glfwSetScrollCallback(_window, onScroll);
+	glfwSetInputMode(_window, GLFW_CURSOR, g_pause ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
 	
 	int version = gladLoadGLLoader((GLADloadproc)glfwGetProcAddress);
 

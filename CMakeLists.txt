@@ -5,12 +5,13 @@ project(particle-system LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED TRUE)
 
-set(SOURCES lib/glad/src/glad.c
+set(SOURCES
 	src/main.cpp
 	src/shaders.cpp
 	src/Window.cpp
 	src/Shader.cpp
 	src/Camera.cpp
+	src/Character.cpp
 )
 
 add_executable(particle-system ${SOURCES})
@@ -31,3 +32,7 @@ find_library(GLM glm)
 target_link_libraries(particle-system ${GLM})
 target_include_directories(particle-system PRIVATE lib/glm)
 
+# Freetype
+find_library(FREETYPE freetype)
+target_link_libraries(particle-system ${FREETYPE})
+target_include_directories(particle-system PRIVATE lib/freetype/include)

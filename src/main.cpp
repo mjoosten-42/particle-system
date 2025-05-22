@@ -7,13 +7,17 @@
 #include <math.h>
 #include <fcntl.h>
 #include <unistd.h>
-#include "glm/vec4.hpp"
-#include "glm/mat4x4.hpp"
-#include "glm/gtc/type_ptr.hpp"
+#include <glm/vec4.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/gtc/type_ptr.hpp>
 #include <string>
 #include "Window.hpp"
 #include "Shader.hpp"
 #include <cmath>
+#include "Character.hpp"
+
+#include <ft2build.h>
+#include FT_FREETYPE_H
 
 #define LOCAL 4
 #define SIZE 100
@@ -27,17 +31,51 @@ struct alignas(32) Vertex {
 int g_pause = 1;
 
 void place();
+void renderText(Shader shader, std::string text, GLuint vao, GLuint vbo, std::map<char, Character> &characters, glm::vec2 start, float scale);
 
 int main(int argc, char **argv) {
 	Window window = Window();
-	int size = SIZE / LOCAL;
-
 	Camera camera = Camera(glm::vec3(0.0f, 0.0f, 3.0f));
+
+	FT_Library ft;
+
+	if (FT_Init_FreeType(&ft)) {
+		eprintf("Failed to init freetype\n");
+		exit(EXIT_FAILURE);
+	}
+
+	FT_Face face;
+
+	if (FT_New_Face(ft, "/usr/share/fonts/truetype/freefont/FreeSansBold.ttf", 0, &face)) {
+		eprintf("Failed to load FreeSans\n");
+		exit(EXIT_FAILURE);
+	}
+
+	FT_Set_Pixel_Sizes(face, 0, 48);
+
+	if (FT_Load_Char(face, 'X', FT_LOAD_RENDER)) {
+		eprintf("Failed lo load 'X'\n");
+		exit(EXIT_FAILURE);
+	}
+
+	std::map<char, Character> characters;
+
+	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+
+	for (unsigned char c = 0; c < 128; c++) {
+		Character character(face, c);
+
+		characters.insert({ c, character });
+	}
+
+	FT_Done_Face(face);
+	FT_Done_FreeType(ft);
 
 	int shaderProgram = psCreateProgram(LOCAL, 2, "shaders/vertex.vert", "shaders/fragment.frag");
 	int computeProgram = psCreateProgram(LOCAL, 1, "shaders/compute.comp");
+	int textProgram = psCreateProgram(LOCAL, 2, "shaders/text.vert", "shaders/text.frag");
 
-	if (!computeProgram || !shaderProgram) {
+	if (!computeProgram || !shaderProgram || !textProgram) {
 		exit(EXIT_FAILURE);
 	}
 
@@ -45,18 +83,24 @@ int main(int argc, char **argv) {
 
 	// eprintf("Particles: %d\n", PARTICLES);
 
-	GLuint vao, ssbo;
+	GLuint vao, vbo, ssbo;
 
 	glGenVertexArrays(1, &vao);
-
 	glBindVertexArray(vao);
 	
 	// Compute shader buffer
 	glGenBuffers(1, &ssbo);
 	glBindBuffer(GL_SHADER_STORAGE_BUFFER, ssbo);
-	glBufferData(GL_SHADER_STORAGE_BUFFER, sizeof(Vertex) * PARTICLES, NULL, GL_STATIC_DRAW);
+	glBufferData(GL_SHADER_STORAGE_BUFFER, sizeof(Vertex) * PARTICLES, NULL, GL_DYNAMIC_DRAW);
 	glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, ssbo);
 	glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
+
+	glGenBuffers(1, &vbo);
+	glBindBuffer(GL_ARRAY_BUFFER, vbo);
+	glBufferData(GL_ARRAY_BUFFER, sizeof(glm::vec4) * 6, NULL, GL_DYNAMIC_DRAW);
+	glEnableVertexAttribArray(0);
+	glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, sizeof(glm::vec4), 0);
+	glBindBuffer(GL_ARRAY_BUFFER, 0);
 
 	// Run init shader once
 	place();
@@ -72,15 +116,17 @@ int main(int argc, char **argv) {
 	float currentTime = glfwGetTime();
 	float lastTime = currentTime - 1.0f;
 
-	// glClearColor(0.2f, 0.2f, 0.2f, 1.0f);
 	glEnable(GL_DEPTH_TEST);
+	glEnable(GL_BLEND);
+	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
 	Shader drawing(shaderProgram);
 	Shader physics(computeProgram);
-
-	glfwSetInputMode(window, GLFW_CURSOR, g_pause ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
+	Shader text(textProgram);
 
 	while (!glfwWindowShouldClose(window)) {
+		int size = SIZE / LOCAL;
+
 		currentTime = glfwGetTime();
 		float delta = currentTime - lastTime;
 		lastTime = currentTime;
@@ -98,6 +144,8 @@ int main(int argc, char **argv) {
 		// Skipping worldToLocal since all point start in NDC
 		glm::mat4 view = window.camera.getView();
 		glm::mat4 projection = window.camera.getProjection();
+	
+		glm::mat4 textProjection = glm::ortho(0.0f, (float)width, 0.0f, (float)height);
 
 		if (!g_pause) {
 			// Convert mouse position into world position, assumings it's on a
@@ -120,7 +168,6 @@ int main(int argc, char **argv) {
 			physics.uniform("attractor", attractor);
 			glDispatchCompute(size, size, size);
 			glMemoryBarrier(GL_ALL_BARRIER_BITS);
-			glUseProgram(0);
 		}
 
 		glBindVertexArray(vao);
@@ -128,8 +175,11 @@ int main(int argc, char **argv) {
 		drawing.uniform("view", view);
 		drawing.uniform("projection", projection);
 		glDrawArrays(GL_POINTS, 0, PARTICLES);
-		glUseProgram(0);
 		glBindVertexArray(0);
+
+		text.use();
+		text.uniform("projection", textProjection);
+		renderText(text, "fps: ", vao, vbo, characters, { 5.0f, height - 50.0f }, 1.0f);
 
         glfwSwapBuffers(window);
         glfwPollEvents();
@@ -147,5 +197,39 @@ void place() {
 	glUseProgram(initProgram);
 	glDispatchCompute(size, size, size);
 	glMemoryBarrier(GL_ALL_BARRIER_BITS);
-	glUseProgram(0);
+}
+
+void renderText(Shader shader, std::string text, GLuint vao, GLuint vbo, std::map<char, Character> &characters, glm::vec2 start, float scale) {
+	glActiveTexture(GL_TEXTURE0);
+	glBindVertexArray(vao);
+
+	for (auto c : text) {
+		Character ch = characters.at(c);
+
+		float x = start.x + ch.bearing.x * scale;
+		float y = start.y - (ch.size.y - ch.bearing.y) * scale;
+
+		float w = ch.size.x * scale;
+		float h = ch.size.y * scale;
+
+		glm::vec4 vertices[6] = {
+			{ x, y + h, 0.0f, 0.0f },
+			{ x, y, 0.0f, 1.0f },
+			{ x + w, y, 1.0f, 1.0f },
+			{ x, y + h, 0.0f, 0.0f },
+			{ x + w, y, 1.0f, 1.0f },
+			{ x + w, y + h, 1.0f, 0.0f },
+		};
+
+		glBindTexture(GL_TEXTURE_2D, ch.id);
+		glBindBuffer(GL_ARRAY_BUFFER, vbo);
+		glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertices), vertices);
+		glBindBuffer(GL_ARRAY_BUFFER, 0);
+		glDrawArrays(GL_TRIANGLES, 0, 6);
+
+		start.x += (ch.advance / 64) * scale;
+	}
+
+	glBindVertexArray(0);
+	glBindTexture(GL_TEXTURE_2D, 0);
 }
