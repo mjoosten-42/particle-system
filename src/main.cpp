@@ -20,11 +20,12 @@
 #include <numeric>
 #include "format.hpp"
 
+// Why can't libraries by normal
 #include <ft2build.h>
 #include FT_FREETYPE_H
 
 #define LOCAL 1
-#define SIZE 50
+#define SIZE 40
 #define PARTICLES (SIZE * SIZE * SIZE)
 #define FPSWINDOW 60 // frames
 
@@ -182,6 +183,7 @@ int main(int argc, char **argv) {
 		drawing.uniform("projection", projection);
 		glDrawArrays(GL_POINTS, 0, PARTICLES);
 
+		/*
 		rollingFps.push_back(fps);
 		rollingFps.pop_front();
 
@@ -193,7 +195,6 @@ int main(int argc, char **argv) {
 		text.uniform("projection", textProjection);
 		renderText(text, format("fps: {}", avg), vbo, characters, { 5.0f, height - 50.0f }, 1.0f);
 		renderText(text, format("particles: {}", PARTICLES), vbo, characters, { 5.0f, height - 100.0f }, 1.0f);
-		/*
 		renderText(text, format("pause: P, enumerate shapes: C", PARTICLES), vbo, characters, { 5.0f, height - 150.0f }, 1.0f);
 		renderText(text, format("movement: QWEASD", PARTICLES), vbo, characters, { 5.0f, height - 150.0f }, 1.0f);
 		renderText(text, format("pause: P, shapes: C, reset: R", PARTICLES), vbo, characters, { 5.0f, height - 200.0f }, 1.0f);
