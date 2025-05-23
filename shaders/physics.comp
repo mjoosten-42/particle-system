@@ -9,7 +9,7 @@ struct Vertex {
 	vec3 vel;
 };
 
-void update(uint id);
+vec3 gravity(vec3 star, vec3 pos, float mass);
 
 layout(std430, binding = 0) buffer VertexBuffer {
     Vertex vertices[];
@@ -18,25 +18,28 @@ layout(std430, binding = 0) buffer VertexBuffer {
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 8) in;
 
 layout(location = 1) uniform float deltaTime;
-layout(location = 2) uniform vec3 body;
+layout(location = 2) uniform bool enableGravity;
+layout(location = 3) uniform vec3 body;
 
 void main() {
 	uvec3 gid = gl_GlobalInvocationID;
 	uvec3 size = gl_NumWorkGroups * gl_WorkGroupSize;
 	uint id = gid.x + gid.y * size.x + gid.z * size.x * size.y;
-	
-	Vertex vertex = vertices[id];
 
-	float r = distance(body, vertex.pos);
+	if (enableGravity) {
+		vertices[id].vel += gravity(body, vertices[id].pos, M) * deltaTime;
+	}
+
+	vertices[id].pos += vertices[id].vel * deltaTime;
+}
+
+vec3 gravity(vec3 star, vec3 pos, float mass) {
+	float r = distance(star, pos);
 
 	// Pretend points have a radius
 	r = max(0.1, r);
 
-	float force = G * (M / (r * r));
+	float force = G * (mass / (r * r));
 
-	vec3 gravity = force * normalize(body - vertex.pos);
-
-	vertices[id].pos += vertex.vel * deltaTime;
-	vertices[id].vel += gravity * deltaTime;
+	return force * normalize(star - pos);
 }
-

@@ -18,6 +18,7 @@ class Window {
 		static void onKey(GLFWwindow* window, int key, int scancode, int action, int mods);
 		static void onCursor(GLFWwindow* window, double x, double y);
 		static void onScroll(GLFWwindow *window, double xoffset, double yoffset);
+		static void onMouseButton(GLFWwindow *window, int button, int action, int mods);
 
 	public:
 		Camera camera;
@@ -27,7 +28,7 @@ class Window {
 
 		operator GLFWwindow *();
 
-		void processInput();
+		void processInput(float delta);
 
 		float fov();
 };

@@ -5,9 +5,13 @@
 #include <algorithm>
 #include "glm/geometric.hpp"
 #include "glm/trigonometric.hpp"
+#include "ps.hpp"
 
 extern int place();
 extern int g_pause;
+extern int g_gravity;
+extern int g_gravity_toggle;
+extern Shape shape;
 
 Window::Window(int width, int height, const char *title) {
 	glfwSetErrorCallback(onError);
@@ -36,7 +40,8 @@ Window::Window(int width, int height, const char *title) {
     glfwSetKeyCallback(_window, onKey);
 	glfwSetCursorPosCallback(_window, onCursor);
     glfwSetScrollCallback(_window, onScroll);
-	glfwSetInputMode(_window, GLFW_CURSOR, g_pause ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
+    glfwSetMouseButtonCallback(_window, onMouseButton);
+	glfwSetInputMode(_window, GLFW_CURSOR, !g_pause ? GLFW_CURSOR_NORMAL : GLFW_CURSOR_DISABLED);
 	
 	int version = gladLoadGLLoader((GLADloadproc)glfwGetProcAddress);
 
@@ -61,31 +66,31 @@ Window::operator GLFWwindow *() {
 	return _window;
 }
 
-void Window::processInput() {
-	const float speed = 0.02f;
+void Window::processInput(float delta) {
+	const float speed = 2.0f;
 
 	if (glfwGetKey(this->_window, GLFW_KEY_W)) {
-		camera.pos += camera.front * speed;
+		camera.pos += camera.front * speed * delta;
 	}
 
 	if (glfwGetKey(this->_window, GLFW_KEY_S)) {
-		camera.pos -= camera.front * speed;
+		camera.pos -= camera.front * speed * delta;
 	}
 
 	if (glfwGetKey(this->_window, GLFW_KEY_A)) {
-		camera.pos -= glm::normalize(glm::cross(camera.front, camera.up)) * speed;
+		camera.pos -= glm::normalize(glm::cross(camera.front, camera.up)) * speed * delta;
 	}
 
 	if (glfwGetKey(this->_window, GLFW_KEY_D)) {
-		camera.pos += glm::normalize(glm::cross(camera.front, camera.up)) * speed;
+		camera.pos += glm::normalize(glm::cross(camera.front, camera.up)) * speed * delta;
 	}
 
 	if (glfwGetKey(this->_window, GLFW_KEY_Q)) {
-		camera.pos -= camera.up * speed;
+		camera.pos -= camera.up * speed * delta;
 	}
 
 	if (glfwGetKey(this->_window, GLFW_KEY_E)) {
-		camera.pos += camera.up * speed;
+		camera.pos += camera.up * speed * delta;
 	}
 }
 
@@ -103,10 +108,14 @@ void Window::onKey(GLFWwindow* window, int key, int, int action, int) {
 				break;
 			case GLFW_KEY_P:
 				g_pause = !g_pause;
-				
-				glfwSetInputMode(window, GLFW_CURSOR, g_pause ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
+				glfwSetInputMode(self->_window, GLFW_CURSOR, !g_pause ? GLFW_CURSOR_NORMAL : GLFW_CURSOR_DISABLED);
 				break;
 			case GLFW_KEY_R:
+				place();
+				self->camera.reset();
+				break;
+			case GLFW_KEY_C:
+				shape = static_cast<Shape>((static_cast<int>(shape) + 1) % static_cast<int>(Shape::size));
 				place();
 				break;
 		}
@@ -149,4 +158,25 @@ void Window::onScroll(GLFWwindow *window, double xoffset, double yoffset) {
 	float fov = self->camera.fov - (sensitivity * yoffset);
 
 	self->camera.fov = std::clamp(fov, 15.0f, 90.0f);
+}
+
+void Window::onMouseButton(GLFWwindow *window, int button, int action, int mods) {
+	if (action == GLFW_PRESS) {
+		switch (button) {
+			case GLFW_MOUSE_BUTTON_LEFT:
+				g_gravity = 1;
+				break;
+			case GLFW_MOUSE_BUTTON_RIGHT:
+				g_gravity_toggle = !g_gravity_toggle;
+				break;
+		}
+	}
+
+	if (action == GLFW_RELEASE) {
+		switch (button) {
+			case GLFW_MOUSE_BUTTON_LEFT:
+				g_gravity = 0;
+				break;
+		}
+	}
 }

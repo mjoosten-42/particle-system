@@ -1,4 +1,5 @@
 #include "ps.hpp"
+#include <iostream>
 
 #include <list>
 #include <stdlib.h>
@@ -17,24 +18,28 @@
 #include <cmath>
 #include "Character.hpp"
 #include <numeric>
+#include "format.hpp"
 
 #include <ft2build.h>
 #include FT_FREETYPE_H
 
-#define LOCAL 4
-#define SIZE 100
+#define LOCAL 1
+#define SIZE 50
 #define PARTICLES (SIZE * SIZE * SIZE)
-#define FPSWINDOW 60
+#define FPSWINDOW 60 // frames
 
-struct alignas(32) Vertex {
+struct alignas(32) Particle {
 	glm::vec3 pos;
 	glm::vec3 vel;
 };
 
 int g_pause = 1;
+int g_gravity = 0;
+int g_gravity_toggle = 0;
+Shape shape = Shape::sphere;
 
 void place();
-void renderText(Shader shader, std::string text, GLuint vao, GLuint vbo, std::map<char, Character> &characters, glm::vec2 start, float scale);
+void renderText(Shader shader, std::string text, GLuint vbo, std::map<char, Character> &characters, glm::vec2 start, float scale);
 
 int main(int argc, char **argv) {
 	Window window = Window();
@@ -72,30 +77,30 @@ int main(int argc, char **argv) {
 	FT_Done_Face(face);
 	FT_Done_FreeType(ft);
 
-	int shaderProgram = psCreateProgram(LOCAL, 2, "shaders/vertex.vert", "shaders/fragment.frag");
-	int computeProgram = psCreateProgram(LOCAL, 1, "shaders/compute.comp");
+	int shaderProgram = psCreateProgram(LOCAL, 2, "shaders/particle.vert", "shaders/particle.frag");
+	int computeProgram = psCreateProgram(LOCAL, 1, "shaders/physics.comp");
 	int textProgram = psCreateProgram(LOCAL, 2, "shaders/text.vert", "shaders/text.frag");
 
 	if (!computeProgram || !shaderProgram || !textProgram) {
 		exit(EXIT_FAILURE);
 	}
 
-	glfwShowWindow(window);
-
 	// eprintf("Particles: %d\n", PARTICLES);
 
 	GLuint vao, vbo, ssbo;
 
+	// Never unbound
 	glGenVertexArrays(1, &vao);
 	glBindVertexArray(vao);
 	
 	// Compute shader buffer
 	glGenBuffers(1, &ssbo);
 	glBindBuffer(GL_SHADER_STORAGE_BUFFER, ssbo);
-	glBufferData(GL_SHADER_STORAGE_BUFFER, sizeof(Vertex) * PARTICLES, NULL, GL_DYNAMIC_DRAW);
+	glBufferData(GL_SHADER_STORAGE_BUFFER, sizeof(Particle) * PARTICLES, NULL, GL_DYNAMIC_DRAW);
 	glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, ssbo);
 	glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
 
+	// Text rendering buffer
 	glGenBuffers(1, &vbo);
 	glBindBuffer(GL_ARRAY_BUFFER, vbo);
 	glBufferData(GL_ARRAY_BUFFER, sizeof(glm::vec4) * 4, NULL, GL_DYNAMIC_DRAW);
@@ -106,7 +111,7 @@ int main(int argc, char **argv) {
 	// Run init shader once
 	place();
 
-	glBindVertexArray(0);
+	glfwShowWindow(window);
 
 	int width = WIDTH;
 	int height = HEIGHT;
@@ -141,8 +146,8 @@ int main(int argc, char **argv) {
         glViewport(0, 0, width, height);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-		window.processInput();		
 		window.camera.ratio = (float)width / (float)height;
+		window.processInput(delta);		
 
 		// Skipping worldToLocal since all point start in NDC
 		glm::mat4 view = window.camera.getView();
@@ -166,32 +171,34 @@ int main(int argc, char **argv) {
 		
 			physics.use();
 			physics.uniform("deltaTime", delta);
+			physics.uniform("enableGravity", g_gravity | g_gravity_toggle);
 			physics.uniform("body", body);
 			glDispatchCompute(size, size, size);
 			glMemoryBarrier(GL_ALL_BARRIER_BITS);
 		}
 
-		glBindVertexArray(vao);
 		drawing.use();
 		drawing.uniform("view", view);
 		drawing.uniform("projection", projection);
 		glDrawArrays(GL_POINTS, 0, PARTICLES);
-		glBindVertexArray(0);
 
 		rollingFps.push_back(fps);
 		rollingFps.pop_front();
 
 		int avg = std::accumulate(rollingFps.begin(), rollingFps.end(), 0, [](int sum, int fps) { return sum + fps; }) / FPSWINDOW;
 
-		// Either this or implement std::format
-		char buf[64] = { 0 };
-		sprintf(buf, "fps: %d", avg);
-
 		glm::mat4 textProjection = glm::ortho(0.0f, (float)width, 0.0f, (float)height);
 
 		text.use();
 		text.uniform("projection", textProjection);
-		renderText(text, std::string(buf), vao, vbo, characters, { 5.0f, height - 50.0f }, 1.0f);
+		renderText(text, format("fps: {}", avg), vbo, characters, { 5.0f, height - 50.0f }, 1.0f);
+		renderText(text, format("particles: {}", PARTICLES), vbo, characters, { 5.0f, height - 100.0f }, 1.0f);
+		/*
+		renderText(text, format("pause: P, enumerate shapes: C", PARTICLES), vbo, characters, { 5.0f, height - 150.0f }, 1.0f);
+		renderText(text, format("movement: QWEASD", PARTICLES), vbo, characters, { 5.0f, height - 150.0f }, 1.0f);
+		renderText(text, format("pause: P, shapes: C, reset: R", PARTICLES), vbo, characters, { 5.0f, height - 200.0f }, 1.0f);
+		renderText(text, format("gravity (hold): Left mouse, (toggle): Right mouse", PARTICLES), vbo, characters, { 5.0f, height - 250.0f }, 1.0f);
+		*/
 
         glfwSwapBuffers(window);
         glfwPollEvents();
@@ -207,13 +214,13 @@ void place() {
 	}
 	
 	glUseProgram(initProgram);
+	glUniform1ui(glGetUniformLocation(initProgram, "shape"), static_cast<GLuint>(shape));
 	glDispatchCompute(size, size, size);
 	glMemoryBarrier(GL_ALL_BARRIER_BITS);
 }
 
-void renderText(Shader shader, std::string text, GLuint vao, GLuint vbo, std::map<char, Character> &characters, glm::vec2 start, float scale) {
+void renderText(Shader shader, std::string text, GLuint vbo, std::map<char, Character> &characters, glm::vec2 start, float scale) {
 	glActiveTexture(GL_TEXTURE0);
-	glBindVertexArray(vao);
 
 	for (auto c : text) {
 		Character ch = characters.at(c);
@@ -240,6 +247,5 @@ void renderText(Shader shader, std::string text, GLuint vao, GLuint vbo, std::ma
 		start.x += (ch.advance / 64) * scale;
 	}
 
-	glBindVertexArray(0);
 	glBindTexture(GL_TEXTURE_2D, 0);
 }

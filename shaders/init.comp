@@ -1,5 +1,7 @@
 #version 460 core
 
+#define G 6.674E-11
+#define M 1E8
 #define PI 3.1415926535897932384626433832795
 #define PHI ((sqrt(5.0) + 1.0) / 2.0)
 
@@ -19,6 +21,8 @@ layout(std430, binding = 0) buffer VertexBuffer {
 
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 8) in;
 
+uniform uint shape;
+
 void main() {
 	uvec3 gid = gl_GlobalInvocationID;
 	uvec3 size = gl_NumWorkGroups * gl_WorkGroupSize;
@@ -28,11 +32,23 @@ void main() {
 	uvec3 l = gl_WorkGroupSize;
 	uint total = g.x * g.y * g.z * l.x * l.y * l.z;
 
-	// vertices[id].pos = sphere(id, total);
-	vertices[id].pos = cube(id) * 0.8;
+	switch (shape) {
+		case 0:
+			vertices[id].pos = vec3(square(id, total), 0.0);
+			// vertices[id].pos = vec3(square(id, total) * 2.0 - vec2(1.0), 0.0);
+			break;
+		case 1:
+			vertices[id].pos = vec3(disk(id, total), 0.0);
+			break;
+		case 2:
+			vertices[id].pos = sphere(id, total);
+			break;
+		case 3:
+			vertices[id].pos = cube(id) * 0.8;
+			break;
+	}
 
 	vertices[id].vel = vec3(0.0);
-
 }
 
 vec2 square(uint id, uint total) {

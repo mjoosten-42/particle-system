@@ -1,6 +1,8 @@
 #include "Camera.hpp"
 #include <glm/gtc/type_ptr.hpp>
 
+const Camera Camera::_default = Camera();
+
 Camera::Camera(glm::vec3 pos): pos(pos) { }
 
 glm::mat4 Camera::getView() {
@@ -15,4 +17,8 @@ glm::mat4 Camera::getProjection() {
 	const float nearFar = 100.0f;
 
 	return glm::perspective(glm::radians(fov), ratio, 1.0f / nearFar, 1.0f * nearFar);
+}
+
+void Camera::reset() {
+	*this = _default;
 }

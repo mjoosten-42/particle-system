@@ -6,6 +6,8 @@
 #include <glm/mat4x4.hpp>
 
 class Camera {
+	static const Camera _default;
+
 	public:
 		glm::vec3 pos;
 		glm::vec3 front = glm::vec3(0.0f, 0.0f, -1.0f);
@@ -21,6 +23,8 @@ class Camera {
 		glm::mat4 getView();
 		glm::mat4 getModel();
 		glm::mat4 getProjection();
+
+		void reset();
 };
 
 #endif
