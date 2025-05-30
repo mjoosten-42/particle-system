@@ -12,6 +12,7 @@ set(SOURCES
 	src/Shader.cpp
 	src/Camera.cpp
 	src/Character.cpp
+	src/TextRenderer.cpp
 )
 
 add_executable(particle-system ${SOURCES})

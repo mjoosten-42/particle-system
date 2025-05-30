@@ -5,6 +5,8 @@
 #define PI 3.1415926535897932384626433832795
 #define PHI ((sqrt(5.0) + 1.0) / 2.0)
 
+#define INV_PHI 2654435769
+
 struct Vertex {
 	vec3 pos;
 	vec3 vel;
@@ -14,6 +16,7 @@ vec2 square(uint id, uint total);
 vec2 disk(uint id, uint total);
 vec3 sphere(uint id, uint total);
 vec3 cube(uint id);
+
 
 layout(std430, binding = 0) buffer VertexBuffer {
     Vertex vertices[];
@@ -55,7 +58,10 @@ vec2 square(uint id, uint total) {
 	float i = float(id);
 	float n = float(total);
 
-	return vec2(fract(i / PHI), i / n);
+	uint a = id * INV_PHI;
+	float b = float(a) / 4294967296.0;
+
+	return vec2(b, i / n);
 }
 
 vec2 disk(uint id, uint total) {
@@ -68,14 +74,10 @@ vec2 disk(uint id, uint total) {
 }
 
 vec3 sphere(uint id, uint total) {
-	float i = float(id);
-	float n = total;
+	vec2 square = square(id, total);
 
-	float x = fract(i / PHI);
-	float y = i / n;
-
-	float theta = 2.0 * PI * x;
-	float phi = acos(1.0 - 2.0 * y);
+	float theta = 2.0 * PI * square.x;
+	float phi = acos(1.0 - 2.0 * square.y);
 
 	return vec3(cos(theta) * sin(phi), sin(theta) * sin(phi), cos(phi));
 }

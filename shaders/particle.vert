@@ -10,6 +10,8 @@ layout(std430, binding = 0) buffer VertexBuffer {
 };
 
 out Vertex vertex;
+out vec3 pos;
+out float size;
 
 uniform mat4 model;
 uniform mat4 view;
@@ -21,4 +23,8 @@ void main() {
 	vec4 pos = vec4(vertex.pos, 1.0f);
 
 	gl_Position = projection * view * pos;
+	gl_PointSize = max(sqrt(2.0), (1.0 / gl_Position.z));
+
+	pos = gl_Position;
+	size = gl_PointSize;
 }
