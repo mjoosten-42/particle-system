@@ -23,7 +23,7 @@ void main() {
 	vec4 pos = vec4(vertex.pos, 1.0f);
 
 	gl_Position = projection * view * pos;
-	gl_PointSize = max(sqrt(2.0), (1.0 / gl_Position.z));
+	gl_PointSize = clamp(1.0 / gl_Position.z, 1.0f, 10.0f);
 
 	pos = gl_Position;
 	size = gl_PointSize;

@@ -25,7 +25,7 @@
 #include FT_FREETYPE_H
 
 #define LOCAL 4
-#define SIZE 30
+#define SIZE 100
 #define PARTICLES (SIZE * SIZE * SIZE)
 #define FPSWINDOW 60 // frames
 
@@ -197,16 +197,12 @@ int main(int argc, char **argv) {
 
 		glm::mat4 textProjection = glm::ortho(0.0f, (float)width, 0.0f, (float)height);
 
+		float y = height - 80.0f;
+
 		text.use();
 		text.uniform("projection", textProjection);
-		renderText(text, format("fps: {}", avg), vbo, characters, { 5.0f, height - 90.0f }, 1.0f);
-		/*
-		renderText(text, format("particles: {}", PARTICLES), vbo, characters, { 5.0f, height - 100.0f }, 1.0f);
-		renderText(text, format("pause: P, enumerate shapes: C", PARTICLES), vbo, characters, { 5.0f, height - 150.0f }, 1.0f);
-		renderText(text, format("movement: QWEASD", PARTICLES), vbo, characters, { 5.0f, height - 150.0f }, 1.0f);
-		renderText(text, format("pause: P, shapes: C, reset: R", PARTICLES), vbo, characters, { 5.0f, height - 200.0f }, 1.0f);
-		renderText(text, format("gravity (hold): Left mouse, (toggle): Right mouse", PARTICLES), vbo, characters, { 5.0f, height - 250.0f }, 1.0f);
-		*/
+		renderText(text, format("fps: {}", avg), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
+		renderText(text, format("particles: {}", PARTICLES), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
 
         glfwSwapBuffers(window);
         glfwPollEvents();
