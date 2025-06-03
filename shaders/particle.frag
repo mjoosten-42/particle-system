@@ -6,24 +6,17 @@ struct Vertex {
 };
 
 in Vertex vertex;
-in vec3 pos;
-in float size;
 
 out vec4 FragColor;
 
 void main() {
-	if (length(gl_PointCoord * 2.0 - 1.0) > 1.0) {
-		discard;
-	}
-
 	float distSqr = dot(vertex.pos, vertex.pos);
-	float t = min(1.0, distSqr / 100.0);
+	float t = min(1.0, distSqr / 10.0);
 
 	vec3 orange = vec3(0.8, 0.4, 0.2);
 	vec3 red = vec3(1.0, 0.2, 0.2);
 
 	vec3 color = mix(orange, red, t);
-
 
 	FragColor = vec4(color, 1.0);
 }

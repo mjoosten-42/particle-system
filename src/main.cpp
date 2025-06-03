@@ -34,6 +34,7 @@ struct alignas(32) Particle {
 	glm::vec3 vel;
 };
 
+int g_debug = 1;
 int g_pause = 1;
 int g_gravity = 0;
 int g_gravity_toggle = 0;
@@ -125,11 +126,8 @@ int main(int argc, char **argv) {
 
 	glEnable(GL_DEPTH_TEST);
 	glEnable(GL_BLEND);
-	glEnable(GL_PROGRAM_POINT_SIZE);
 	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 	glEnable(GL_MULTISAMPLE);
-
-	glPointSize(5.0);
 
 	Shader drawing(shaderProgram);
 	Shader physics(computeProgram);
@@ -185,24 +183,26 @@ int main(int argc, char **argv) {
 		glm::vec2 viewport = glm::vec2(width, height);
 
 		drawing.use();
-		drawing.uniform("view", view);
 		drawing.uniform("projection", projection);
+		drawing.uniform("view", view);
 		drawing.uniform("viewport", viewport);
 		glDrawArrays(GL_POINTS, 0, PARTICLES);
 
 		rollingFps.push_back(fps);
 		rollingFps.pop_front();
 
-		int avg = std::accumulate(rollingFps.begin(), rollingFps.end(), 0, [](int sum, int fps) { return sum + fps; }) / FPSWINDOW;
+		if (g_debug) {
+			int avg = std::accumulate(rollingFps.begin(), rollingFps.end(), 0, [](int sum, int fps) { return sum + fps; }) / FPSWINDOW;
 
-		glm::mat4 textProjection = glm::ortho(0.0f, (float)width, 0.0f, (float)height);
+			glm::mat4 textProjection = glm::ortho(0.0f, (float)width, 0.0f, (float)height);
 
-		float y = height - 80.0f;
+			float y = height - 30.0f;
 
-		text.use();
-		text.uniform("projection", textProjection);
-		renderText(text, format("fps: {}", avg), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
-		renderText(text, format("particles: {}", PARTICLES), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
+			text.use();
+			text.uniform("projection", textProjection);
+			renderText(text, format("particles: {}", PARTICLES), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
+			renderText(text, format("fps: {}", avg), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
+		}
 
         glfwSwapBuffers(window);
         glfwPollEvents();

@@ -7,6 +7,7 @@
 #include "glm/trigonometric.hpp"
 #include "ps.hpp"
 
+extern int g_debug;
 extern int place();
 extern int g_pause;
 extern int g_gravity;
@@ -118,6 +119,9 @@ void Window::onKey(GLFWwindow* window, int key, int, int action, int) {
 			case GLFW_KEY_C:
 				shape = static_cast<Shape>((static_cast<int>(shape) + 1) % static_cast<int>(Shape::size));
 				place();
+				break;
+			case GLFW_KEY_F3:
+				g_debug = !g_debug;
 				break;
 		}
 	}
