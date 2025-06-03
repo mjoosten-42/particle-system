@@ -16,7 +16,7 @@ char *filetobuf(const char *file);
 int shadertype(const char *file);
 int editLocalSize(char *buf, int size);
 
-void place();
+void place(int start);
 void renderText(Shader shader, std::string text, GLuint vbo, std::map<char, Character> &characters, glm::vec2 start, float scale);
 void onSizeChange(int change);
 

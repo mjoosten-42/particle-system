@@ -1,8 +1,6 @@
 #version 460 core
 
 in vec3 pos;
-in float size;
-
 out vec4 FragColor;
 
 void main() {

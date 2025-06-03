@@ -114,12 +114,12 @@ void Window::onKey(GLFWwindow* window, int key, int, int action, int mods) {
 				glfwSetInputMode(window, GLFW_CURSOR, !g_pause ? GLFW_CURSOR_NORMAL : GLFW_CURSOR_DISABLED);
 				break;
 			case GLFW_KEY_R:
-				place();
+				place(0);
 				self->camera.reset();
 				break;
 			case GLFW_KEY_C:
 				shape = static_cast<Shape>((static_cast<int>(shape) + 1) % static_cast<int>(Shape::size));
-				place();
+				place(0);
 				break;
 			case GLFW_KEY_MINUS:
 				onSizeChange(-1);

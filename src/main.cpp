@@ -74,7 +74,7 @@ int main(int argc, char **argv) {
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
 
 	// Run init shader once
-	place();
+	place(0);
 
 	// After possible init errors
 	glfwShowWindow(window);
@@ -172,7 +172,7 @@ int main(int argc, char **argv) {
     }
 }
 
-void place() {
+void place(int start) {
 	static int initProgram = psCreateProgram(LOCAL, 1, "shaders/init.comp");
 
 	if (!initProgram) {
@@ -181,6 +181,7 @@ void place() {
 
 	glUseProgram(initProgram);
 	glUniform1ui(glGetUniformLocation(initProgram, "shape"), static_cast<GLuint>(shape));
+	glUniform1ui(glGetUniformLocation(initProgram, "start"), start);
 	glUniform1ui(glGetUniformLocation(initProgram, "particles"), PARTICLES(size));
 	glDispatchCompute(size, size, size);
 	glMemoryBarrier(GL_ALL_BARRIER_BITS);
@@ -267,6 +268,7 @@ void onSizeChange(int change) {
 	size += change;
 
 	if (change > 0) {
-		place();
+		// place(PARTICLES(size - change));
+		place(0);
 	}
 }
