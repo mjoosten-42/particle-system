@@ -4,22 +4,21 @@
 #define M 1E8
 #define G 6.674E-11
 
-struct Vertex {
-	vec3 pos;
-	vec3 vel;
-};
-
 vec3 gravity(vec3 body, vec3 pos, float mass);
 
-layout(std430, binding = 0) buffer VertexBuffer {
-    Vertex vertices[];
+layout(std430, binding = 0) buffer positionBuffer {
+	vec3 positions[];
+};
+
+layout(std430, binding = 1) buffer velocityBuffer {
+	vec3 velocities[];
 };
 
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 8) in;
 
-layout(location = 1) uniform float deltaTime;
-layout(location = 2) uniform bool enableGravity;
-layout(location = 3) uniform vec3 body;
+layout(location = 2) uniform float deltaTime;
+layout(location = 3) uniform bool enableGravity;
+layout(location = 4) uniform vec3 body;
 
 void main() {
 	uvec3 gid = gl_GlobalInvocationID;
@@ -27,10 +26,10 @@ void main() {
 	uint id = gid.x + gid.y * size.x + gid.z * size.x * size.y;
 
 	if (enableGravity) {
-		vertices[id].vel += gravity(body, vertices[id].pos, M) * deltaTime;
+		velocities[id] += gravity(body, positions[id], M) * deltaTime;
 	}
 
-	vertices[id].pos += vertices[id].vel * deltaTime;
+	positions[id] += velocities[id] * deltaTime;
 }
 
 vec3 gravity(vec3 body, vec3 pos, float mass) {

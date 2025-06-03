@@ -26,7 +26,6 @@ Window::Window(int width, int height, const char *title) {
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 6);
 	glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 	glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, 1);
-	glfwWindowHint(GLFW_SAMPLES, 4);
 
 	_window = glfwCreateWindow(WIDTH, HEIGHT, "particle-system", NULL, NULL);
     
@@ -43,7 +42,7 @@ Window::Window(int width, int height, const char *title) {
 	glfwSetCursorPosCallback(_window, onCursor);
     glfwSetScrollCallback(_window, onScroll);
     glfwSetMouseButtonCallback(_window, onMouseButton);
-	glfwSetInputMode(_window, GLFW_CURSOR, !g_pause ? GLFW_CURSOR_NORMAL : GLFW_CURSOR_DISABLED);
+	glfwSetInputMode(_window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 	
 	int version = gladLoadGLLoader((GLADloadproc)glfwGetProcAddress);
 
@@ -110,7 +109,6 @@ void Window::onKey(GLFWwindow* window, int key, int, int action, int) {
 				break;
 			case GLFW_KEY_P:
 				g_pause = !g_pause;
-				glfwSetInputMode(self->_window, GLFW_CURSOR, !g_pause ? GLFW_CURSOR_NORMAL : GLFW_CURSOR_DISABLED);
 				break;
 			case GLFW_KEY_R:
 				place();

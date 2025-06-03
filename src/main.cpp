@@ -29,12 +29,7 @@
 #define PARTICLES (SIZE * SIZE * SIZE)
 #define FPSWINDOW 60 // frames
 
-struct alignas(32) Particle {
-	glm::vec3 pos;
-	glm::vec3 vel;
-};
-
-int g_debug = 1;
+int g_debug = 0;
 int g_pause = 1;
 int g_gravity = 0;
 int g_gravity_toggle = 0;
@@ -87,20 +82,21 @@ int main(int argc, char **argv) {
 		exit(EXIT_FAILURE);
 	}
 
-	// eprintf("Particles: %d\n", PARTICLES);
-
-	GLuint vao, vbo, ssbo;
+	GLuint vao, vbo, ssbo[2];
 
 	// Never unbound
 	glGenVertexArrays(1, &vao);
 	glBindVertexArray(vao);
 	
 	// Compute shader buffer
-	glGenBuffers(1, &ssbo);
-	glBindBuffer(GL_SHADER_STORAGE_BUFFER, ssbo);
-	glBufferData(GL_SHADER_STORAGE_BUFFER, sizeof(Particle) * PARTICLES, NULL, GL_DYNAMIC_DRAW);
-	glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, ssbo);
-	glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
+	glGenBuffers(2, ssbo);
+
+	for (int i = 0; i < 2; i++) {
+		glBindBuffer(GL_SHADER_STORAGE_BUFFER, ssbo[i]);
+		glBufferData(GL_SHADER_STORAGE_BUFFER, sizeof(glm::vec4) * PARTICLES, NULL, GL_DYNAMIC_DRAW);
+		glBindBufferBase(GL_SHADER_STORAGE_BUFFER, i, ssbo[i]);
+		glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
+	}
 
 	// Text rendering buffer
 	glGenBuffers(1, &vbo);
@@ -127,7 +123,7 @@ int main(int argc, char **argv) {
 	glEnable(GL_DEPTH_TEST);
 	glEnable(GL_BLEND);
 	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-	glEnable(GL_MULTISAMPLE);
+	glEnable(GL_PROGRAM_POINT_SIZE);
 
 	Shader drawing(shaderProgram);
 	Shader physics(computeProgram);
@@ -141,9 +137,9 @@ int main(int argc, char **argv) {
 		currentTime = glfwGetTime();
 		float delta = currentTime - lastTime;
 		lastTime = currentTime;
-		int fps = 1.0 / delta;
+		
+		glm::vec2 viewport = glm::vec2(width, height);
 
-		// eprintf("Fps: %-8d\r", fps);
 		glfwGetCursorPos(window, &xpos, &ypos);
         glfwGetFramebufferSize(window, &width, &height);
         glViewport(0, 0, width, height);
@@ -180,23 +176,22 @@ int main(int argc, char **argv) {
 			glMemoryBarrier(GL_ALL_BARRIER_BITS);
 		}
 
-		glm::vec2 viewport = glm::vec2(width, height);
-
 		drawing.use();
 		drawing.uniform("projection", projection);
 		drawing.uniform("view", view);
 		drawing.uniform("viewport", viewport);
 		glDrawArrays(GL_POINTS, 0, PARTICLES);
+		
+		int fps = 1.0 / delta;
 
 		rollingFps.push_back(fps);
 		rollingFps.pop_front();
 
 		if (g_debug) {
-			int avg = std::accumulate(rollingFps.begin(), rollingFps.end(), 0, [](int sum, int fps) { return sum + fps; }) / FPSWINDOW;
+			int avg = std::accumulate(rollingFps.begin(), rollingFps.end(), 0) / FPSWINDOW;
+			float y = height - 50.0f;
 
-			glm::mat4 textProjection = glm::ortho(0.0f, (float)width, 0.0f, (float)height);
-
-			float y = height - 30.0f;
+			glm::mat4 textProjection = glm::ortho(0.0f, viewport.x, 0.0f, viewport.y);
 
 			text.use();
 			text.uniform("projection", textProjection);

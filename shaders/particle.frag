@@ -1,16 +1,16 @@
 #version 460 core
 
-struct Vertex {
-	vec3 pos;
-	vec3 vel;
-};
-
-in Vertex vertex;
+in vec3 pos;
+in float size;
 
 out vec4 FragColor;
 
 void main() {
-	float distSqr = dot(vertex.pos, vertex.pos);
+	if (length(gl_PointCoord * 2.0 - 1.0) > 1.0) {
+		discard;
+	}
+	
+	float distSqr = dot(pos, pos);
 	float t = min(1.0, distSqr / 10.0);
 
 	vec3 orange = vec3(0.8, 0.4, 0.2);
