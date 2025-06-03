@@ -35,44 +35,14 @@ int g_gravity = 0;
 int g_gravity_toggle = 0;
 Shape shape = Shape::square;
 
+std::map<char, Character> createCharacters();
 void place();
 void renderText(Shader shader, std::string text, GLuint vbo, std::map<char, Character> &characters, glm::vec2 start, float scale);
 
 int main(int argc, char **argv) {
 	Window window = Window();
+	std::map<char, Character> characters = createCharacters();
 	Camera camera = Camera(glm::vec3(0.0f, 0.0f, 3.0f));
-
-	FT_Library ft;
-
-	if (FT_Init_FreeType(&ft)) {
-		eprintf("Failed to init freetype\n");
-		exit(EXIT_FAILURE);
-	}
-
-	FT_Face face;
-
-	if (FT_New_Face(ft, "/usr/share/fonts/truetype/freefont/FreeSansBold.ttf", 0, &face)) {
-		eprintf("Failed to load FreeSans\n");
-		exit(EXIT_FAILURE);
-	}
-
-	FT_Set_Pixel_Sizes(face, 0, 48);
-
-	if (FT_Load_Char(face, 'X', FT_LOAD_RENDER)) {
-		eprintf("Failed lo load 'X'\n");
-		exit(EXIT_FAILURE);
-	}
-
-	std::map<char, Character> characters;
-
-	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-
-	for (unsigned char c = 0; c < 128; c++) {
-		characters.insert({ c, Character(face, c) });
-	}
-
-	FT_Done_Face(face);
-	FT_Done_FreeType(ft);
 
 	int shaderProgram = psCreateProgram(LOCAL, 2, "shaders/particle.vert", "shaders/particle.frag");
 	int computeProgram = psCreateProgram(LOCAL, 1, "shaders/physics.comp");
@@ -88,9 +58,8 @@ int main(int argc, char **argv) {
 	glGenVertexArrays(1, &vao);
 	glBindVertexArray(vao);
 	
-	// Compute shader buffer
+	// Compute shader buffers
 	glGenBuffers(2, ssbo);
-
 	for (int i = 0; i < 2; i++) {
 		glBindBuffer(GL_SHADER_STORAGE_BUFFER, ssbo[i]);
 		glBufferData(GL_SHADER_STORAGE_BUFFER, sizeof(glm::vec4) * PARTICLES, NULL, GL_DYNAMIC_DRAW);
@@ -138,12 +107,12 @@ int main(int argc, char **argv) {
 		float delta = currentTime - lastTime;
 		lastTime = currentTime;
 		
-		glm::vec2 viewport = glm::vec2(width, height);
-
 		glfwGetCursorPos(window, &xpos, &ypos);
         glfwGetFramebufferSize(window, &width, &height);
         glViewport(0, 0, width, height);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+		glm::vec2 viewport = glm::vec2(width, height);
 
 		window.camera.ratio = (float)width / (float)height;
 		window.processInput(delta);		
@@ -178,8 +147,8 @@ int main(int argc, char **argv) {
 
 		drawing.use();
 		drawing.uniform("projection", projection);
-		drawing.uniform("view", view);
 		drawing.uniform("viewport", viewport);
+		drawing.uniform("view", view);
 		glDrawArrays(GL_POINTS, 0, PARTICLES);
 		
 		int fps = 1.0 / delta;
@@ -216,6 +185,41 @@ void place() {
 	glUniform1ui(glGetUniformLocation(initProgram, "shape"), static_cast<GLuint>(shape));
 	glDispatchCompute(size, size, size);
 	glMemoryBarrier(GL_ALL_BARRIER_BITS);
+}
+
+std::map<char, Character> createCharacters() {
+	std::map<char, Character> characters;
+	FT_Library ft;
+
+	if (FT_Init_FreeType(&ft)) {
+		eprintf("Failed to init freetype\n");
+		exit(EXIT_FAILURE);
+	}
+
+	FT_Face face;
+
+	if (FT_New_Face(ft, "/usr/share/fonts/truetype/freefont/FreeSansBold.ttf", 0, &face)) {
+		eprintf("Failed to load FreeSans\n");
+		exit(EXIT_FAILURE);
+	}
+
+	FT_Set_Pixel_Sizes(face, 0, 48);
+
+	if (FT_Load_Char(face, 'X', FT_LOAD_RENDER)) {
+		eprintf("Failed lo load 'X'\n");
+		exit(EXIT_FAILURE);
+	}
+
+	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+
+	for (unsigned char c = 0; c < 128; c++) {
+		characters.insert({ c, Character(face, c) });
+	}
+
+	FT_Done_Face(face);
+	FT_Done_FreeType(ft);
+
+	return characters;
 }
 
 void renderText(Shader shader, std::string text, GLuint vbo, std::map<char, Character> &characters, glm::vec2 start, float scale) {
