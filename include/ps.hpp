@@ -3,6 +3,8 @@
 
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
+#include "Shader.hpp"
+#include "Character.hpp"
 
 #define eprintf(...) fprintf(stderr, __VA_ARGS__)
 
@@ -13,5 +15,9 @@ int psCreateShader(const char *file, int size);
 char *filetobuf(const char *file);
 int shadertype(const char *file);
 int editLocalSize(char *buf, int size);
+
+void place();
+void renderText(Shader shader, std::string text, GLuint vbo, std::map<char, Character> &characters, glm::vec2 start, float scale);
+void onSizeChange(int change);
 
 #endif

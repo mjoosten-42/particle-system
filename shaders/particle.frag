@@ -13,8 +13,8 @@ void main() {
 	float distSqr = dot(pos, pos);
 	float t = min(1.0, distSqr / 10.0);
 
-	vec3 orange = vec3(0.8, 0.4, 0.2);
-	vec3 red = vec3(1.0, 0.2, 0.2);
+	vec3 orange = vec3(0.8, 0.4, 0.0);
+	vec3 red = vec3(1.0, 0.0, 0.0);
 
 	vec3 color = mix(orange, red, t);
 

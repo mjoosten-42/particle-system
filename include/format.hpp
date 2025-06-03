@@ -36,4 +36,9 @@ std::string format(std::string_view fmt, Args ...args) {
 	return out.str();
 }
 
+template<class... Args>
+void println(std::string_view fmt, Args ...args) {
+	std::cout << format(fmt, std::forward<Args>(args)...) << std::endl;
+}
+
 #endif

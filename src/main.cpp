@@ -25,19 +25,17 @@
 #include FT_FREETYPE_H
 
 #define LOCAL 4
-#define SIZE 100
-#define PARTICLES (SIZE * SIZE * SIZE)
 #define FPSWINDOW 60 // frames
+#define PARTICLES(s) ((s) * (s) * (s) * LOCAL * LOCAL * LOCAL)
 
-int g_debug = 0;
-int g_pause = 1;
+int g_debug = 1;
+int g_pause = 0;
 int g_gravity = 0;
-int g_gravity_toggle = 0;
-Shape shape = Shape::square;
+int size = 25;
+Shape shape = Shape::sphere;
+GLuint ssbo[2];
 
 std::map<char, Character> createCharacters();
-void place();
-void renderText(Shader shader, std::string text, GLuint vbo, std::map<char, Character> &characters, glm::vec2 start, float scale);
 
 int main(int argc, char **argv) {
 	Window window = Window();
@@ -52,7 +50,7 @@ int main(int argc, char **argv) {
 		exit(EXIT_FAILURE);
 	}
 
-	GLuint vao, vbo, ssbo[2];
+	GLuint vao, vbo;
 
 	// Never unbound
 	glGenVertexArrays(1, &vao);
@@ -62,7 +60,7 @@ int main(int argc, char **argv) {
 	glGenBuffers(2, ssbo);
 	for (int i = 0; i < 2; i++) {
 		glBindBuffer(GL_SHADER_STORAGE_BUFFER, ssbo[i]);
-		glBufferData(GL_SHADER_STORAGE_BUFFER, sizeof(glm::vec4) * PARTICLES, NULL, GL_DYNAMIC_DRAW);
+		glBufferData(GL_SHADER_STORAGE_BUFFER, sizeof(glm::vec4) * PARTICLES(size), NULL, GL_DYNAMIC_DRAW);
 		glBindBufferBase(GL_SHADER_STORAGE_BUFFER, i, ssbo[i]);
 		glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
 	}
@@ -78,6 +76,7 @@ int main(int argc, char **argv) {
 	// Run init shader once
 	place();
 
+	// After possible init errors
 	glfwShowWindow(window);
 
 	int width = WIDTH;
@@ -89,10 +88,10 @@ int main(int argc, char **argv) {
 	float currentTime = glfwGetTime();
 	float lastTime = currentTime - 1.0f;
 
-	glEnable(GL_DEPTH_TEST);
 	glEnable(GL_BLEND);
-	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+	glEnable(GL_DEPTH_TEST);
 	glEnable(GL_PROGRAM_POINT_SIZE);
+	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
 	Shader drawing(shaderProgram);
 	Shader physics(computeProgram);
@@ -101,8 +100,6 @@ int main(int argc, char **argv) {
 	std::list<int> rollingFps(FPSWINDOW, 60);
 
 	while (!glfwWindowShouldClose(window)) {
-		int size = SIZE / LOCAL;
-
 		currentTime = glfwGetTime();
 		float delta = currentTime - lastTime;
 		lastTime = currentTime;
@@ -139,8 +136,9 @@ int main(int argc, char **argv) {
 		
 			physics.use();
 			physics.uniform("deltaTime", delta);
-			physics.uniform("enableGravity", g_gravity | g_gravity_toggle);
+			physics.uniform("enableGravity", g_gravity);
 			physics.uniform("body", body);
+			physics.uniform("particles", PARTICLES(size));
 			glDispatchCompute(size, size, size);
 			glMemoryBarrier(GL_ALL_BARRIER_BITS);
 		}
@@ -149,7 +147,7 @@ int main(int argc, char **argv) {
 		drawing.uniform("projection", projection);
 		drawing.uniform("viewport", viewport);
 		drawing.uniform("view", view);
-		glDrawArrays(GL_POINTS, 0, PARTICLES);
+		glDrawArrays(GL_POINTS, 0, PARTICLES(size));
 		
 		int fps = 1.0 / delta;
 
@@ -158,13 +156,14 @@ int main(int argc, char **argv) {
 
 		if (g_debug) {
 			int avg = std::accumulate(rollingFps.begin(), rollingFps.end(), 0) / FPSWINDOW;
-			float y = height - 50.0f;
+			float y = height;
 
 			glm::mat4 textProjection = glm::ortho(0.0f, viewport.x, 0.0f, viewport.y);
 
 			text.use();
 			text.uniform("projection", textProjection);
-			renderText(text, format("particles: {}", PARTICLES), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
+			renderText(text, format("particles: {}", PARTICLES(size)), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
+			renderText(text, format("gravity: {}", g_gravity ? "on" : "off"), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
 			renderText(text, format("fps: {}", avg), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
 		}
 
@@ -174,15 +173,15 @@ int main(int argc, char **argv) {
 }
 
 void place() {
-	int initProgram = psCreateProgram(LOCAL, 1, "shaders/init.comp");
-	int size = SIZE / LOCAL;
+	static int initProgram = psCreateProgram(LOCAL, 1, "shaders/init.comp");
 
 	if (!initProgram) {
 		exit(EXIT_FAILURE);
 	}
-	
+
 	glUseProgram(initProgram);
 	glUniform1ui(glGetUniformLocation(initProgram, "shape"), static_cast<GLuint>(shape));
+	glUniform1ui(glGetUniformLocation(initProgram, "particles"), PARTICLES(size));
 	glDispatchCompute(size, size, size);
 	glMemoryBarrier(GL_ALL_BARRIER_BITS);
 }
@@ -251,4 +250,23 @@ void renderText(Shader shader, std::string text, GLuint vbo, std::map<char, Char
 	}
 
 	glBindTexture(GL_TEXTURE_2D, 0);
+}
+
+void onSizeChange(int change) {
+	void *data = malloc(sizeof(glm::vec4) * PARTICLES(size + 1));
+
+	for (int i = 0; i < 2; i++) {
+		glBindBuffer(GL_SHADER_STORAGE_BUFFER, ssbo[i]);
+		glGetBufferSubData(GL_SHADER_STORAGE_BUFFER, 0, sizeof(glm::vec4) * PARTICLES(size), data);
+		glBufferData(GL_SHADER_STORAGE_BUFFER, sizeof(glm::vec4) * PARTICLES(size + change), data, GL_DYNAMIC_DRAW);
+		glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
+	}
+
+	free(data);
+
+	size += change;
+
+	if (change > 0) {
+		place();
+	}
 }

@@ -7,6 +7,12 @@ void Shader::use() const {
 	glUseProgram(_shader);
 }
 
+void Shader::uniform(std::string_view name, int n) const {
+	int location = glGetUniformLocation(_shader, name.data());
+
+	glUniform1ui(location, n);
+}
+
 void Shader::uniform(std::string_view name, float f) const {
 	int location = glGetUniformLocation(_shader, name.data());
 

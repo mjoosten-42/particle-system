@@ -22,25 +22,26 @@ layout(std430, binding = 1) buffer velocityBuffer {
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 8) in;
 
 uniform uint shape;
+uniform uint particles;
 
 void main() {
 	uvec3 gid = gl_GlobalInvocationID;
 	uvec3 size = gl_NumWorkGroups * gl_WorkGroupSize;
 	uint id = gid.x + gid.y * size.x + gid.z * size.x * size.y;
 	
-	uvec3 g = gl_NumWorkGroups;
-	uvec3 l = gl_WorkGroupSize;
-	uint total = g.x * g.y * g.z * l.x * l.y * l.z;
+	if (id >= particles) {
+		return;
+	}
 
 	switch (shape) {
 		case 0:
-			positions[id] = center(square(id, total));
+			positions[id] = center(square(id, particles));
 			break;
 		case 1:
-			positions[id] = disk(id, total);
+			positions[id] = disk(id, particles);
 			break;
 		case 2:
-			positions[id] = sphere(id, total);
+			positions[id] = sphere(id, particles);
 			break;
 		case 3:
 			positions[id] = center(cube(id)) * 0.8;

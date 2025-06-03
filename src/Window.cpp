@@ -7,11 +7,13 @@
 #include "glm/trigonometric.hpp"
 #include "ps.hpp"
 
+extern void place();
+extern void onParticleChange();
+
 extern int g_debug;
-extern int place();
 extern int g_pause;
 extern int g_gravity;
-extern int g_gravity_toggle;
+extern int size;
 extern Shape shape;
 
 Window::Window(int width, int height, const char *title) {
@@ -99,7 +101,7 @@ void Window::onError(int error, const char* description) {
 	std::cerr << "GLFW: " << description << " (" << error << ")\n";
 }
 
-void Window::onKey(GLFWwindow* window, int key, int, int action, int) {
+void Window::onKey(GLFWwindow* window, int key, int, int action, int mods) {
 	Window *self = static_cast<Window *>(glfwGetWindowUserPointer(window));
 
 	if (action == GLFW_PRESS) {
@@ -118,6 +120,12 @@ void Window::onKey(GLFWwindow* window, int key, int, int action, int) {
 			case GLFW_KEY_C:
 				shape = static_cast<Shape>((static_cast<int>(shape) + 1) % static_cast<int>(Shape::size));
 				place();
+				break;
+			case GLFW_KEY_MINUS:
+				onSizeChange(-1);
+				break;
+			case GLFW_KEY_EQUAL:
+				onSizeChange(1);
 				break;
 			case GLFW_KEY_F3:
 				g_debug = !g_debug;
@@ -165,22 +173,7 @@ void Window::onScroll(GLFWwindow *window, double xoffset, double yoffset) {
 }
 
 void Window::onMouseButton(GLFWwindow *window, int button, int action, int mods) {
-	if (action == GLFW_PRESS) {
-		switch (button) {
-			case GLFW_MOUSE_BUTTON_LEFT:
-				g_gravity = 1;
-				break;
-			case GLFW_MOUSE_BUTTON_RIGHT:
-				g_gravity_toggle = !g_gravity_toggle;
-				break;
-		}
-	}
-
-	if (action == GLFW_RELEASE) {
-		switch (button) {
-			case GLFW_MOUSE_BUTTON_LEFT:
-				g_gravity = 0;
-				break;
-		}
+	if (action == GLFW_PRESS && button == GLFW_MOUSE_BUTTON_LEFT) {
+		g_gravity = !g_gravity;
 	}
 }

@@ -19,6 +19,7 @@ layout(local_size_x = 8, local_size_y = 8, local_size_z = 8) in;
 layout(location = 2) uniform float deltaTime;
 layout(location = 3) uniform bool enableGravity;
 layout(location = 4) uniform vec3 body;
+layout(location = 5) uniform uint particles;
 
 void main() {
 	uvec3 gid = gl_GlobalInvocationID;
