@@ -19,6 +19,7 @@ extern Shape shape;
 extern bool g_line;
 extern bool g_normals;
 extern Color g_color;
+extern bool g_orbitVel;
 
 Window::Window(int width, int height, const char *title) {
 	glfwSetErrorCallback(onError);
@@ -137,6 +138,9 @@ void Window::onKey(GLFWwindow* window, int key, int, int action, int mods) {
 			case GLFW_KEY_Y:
 				shape = static_cast<Shape>((static_cast<int>(shape) + 1) % static_cast<int>(Shape::size));
 				place(0);
+				break;
+			case GLFW_KEY_U:
+				g_orbitVel = !g_orbitVel;
 				break;
 			case GLFW_KEY_O:
 				self->camera().toggleOrbit();

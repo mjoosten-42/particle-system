@@ -31,6 +31,7 @@ bool g_line = false;
 Color g_color = Color::distance;
 Shape shape = Shape::sphere;
 GLuint ssbo[2];
+bool g_orbitVel = false;
 
 std::map<char, Character> createCharacters();
 
@@ -140,6 +141,7 @@ int main(int argc, char **argv) {
 			physics.uniform("body", body);
 			physics.uniform("particles", PARTICLES(size));
 			physics.uniform("line", g_line);
+			physics.uniform("orbit", g_orbitVel);
 			glDispatchCompute(size, size, size);
 			glMemoryBarrier(GL_ALL_BARRIER_BITS);
 		}
@@ -181,6 +183,7 @@ int main(int argc, char **argv) {
 			renderText(text, format("line gravity (L): {}", g_line ? "on" : "off"), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
 			renderText(text, format("shape (Y): {}", shape == Shape::square ? "square" : shape == Shape::disk ? "disk" : shape == Shape::sphere ? "sphere" : shape == Shape::cube ? "cube" : "???"), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
 			renderText(text, format("color (C): {}", g_color == Color::distance ? "distance" : g_color == Color::normal ? "normal" : "depth"), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
+			renderText(text, format("set orbit velocity (U): {}", g_orbitVel ? "on" : "off"), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
 		}
 
         glfwSwapBuffers(window);

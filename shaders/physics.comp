@@ -6,6 +6,7 @@
 
 vec3 gravity(vec3 body, vec3 pos, float mass);
 vec3 linePointClosest(vec3 p, vec3 q, vec3 r);
+vec3 orbitalVelocity(vec3 body, vec3 pos);
 
 layout(std430, binding = 0) buffer positionBuffer {
 	vec3 positions[];
@@ -23,6 +24,7 @@ layout(location = 4) uniform vec3 cameraPos;
 layout(location = 5) uniform vec3 body;
 layout(location = 6) uniform uint particles;
 layout(location = 7) uniform bool line;
+layout(location = 8) uniform bool orbit;
 
 void main() {
 	uvec3 gid = gl_GlobalInvocationID;
@@ -34,6 +36,10 @@ void main() {
 
 		if (line) {
 			closest = linePointClosest(positions[id], cameraPos, body);
+		}
+
+		if (orbit) {
+			velocities[id] = orbitalVelocity(closest, positions[id]);
 		}
 
 		velocities[id] += gravity(closest, positions[id], M) * deltaTime;
@@ -57,4 +63,13 @@ vec3 linePointClosest(vec3 p, vec3 q, vec3 r) {
 	float t = dot(r - q, q - p) / dot(r - q, r - q);
 
 	return q - t * (r - q);
+}
+
+vec3 orbitalVelocity(vec3 body, vec3 pos) {
+	float r = distance(body, pos);
+	float vel = sqrt(G * M / r);
+
+	vec3 dir = cross(body - pos, vec3(0.0, 1.0, 0.0));
+
+	return dir * vel;
 }
