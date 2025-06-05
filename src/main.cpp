@@ -2,13 +2,8 @@
 #include <iostream>
 
 #include <list>
-#include <stdlib.h>
+#include <cstdlib>
 #include "Camera.hpp"
-#include <stdio.h>
-#include <string.h>
-#include <math.h>
-#include <fcntl.h>
-#include <unistd.h>
 #include <glm/vec4.hpp>
 #include <glm/mat4x4.hpp>
 #include <glm/gtc/type_ptr.hpp>
@@ -28,10 +23,12 @@
 #define FPSWINDOW 60 // frames
 #define PARTICLES(s) ((s) * (s) * (s) * LOCAL * LOCAL * LOCAL)
 
-int g_debug = 1;
-int g_pause = 0;
+int g_debug = 0;
+int g_pause = 1;
 int g_gravity = 0;
 int size = 25;
+bool g_line = false;
+Color g_color = Color::distance;
 Shape shape = Shape::sphere;
 GLuint ssbo[2];
 
@@ -40,13 +37,13 @@ std::map<char, Character> createCharacters();
 int main(int argc, char **argv) {
 	Window window = Window();
 	std::map<char, Character> characters = createCharacters();
-	Camera camera = Camera(glm::vec3(0.0f, 0.0f, 3.0f));
 
 	int shaderProgram = psCreateProgram(LOCAL, 2, "shaders/particle.vert", "shaders/particle.frag");
 	int computeProgram = psCreateProgram(LOCAL, 1, "shaders/physics.comp");
 	int textProgram = psCreateProgram(LOCAL, 2, "shaders/text.vert", "shaders/text.frag");
+	int axProgram = psCreateProgram(LOCAL, 2, "shaders/axes.vert", "shaders/axes.frag");
 
-	if (!computeProgram || !shaderProgram || !textProgram) {
+	if (!computeProgram || !shaderProgram || !textProgram || !axProgram) {
 		exit(EXIT_FAILURE);
 	}
 
@@ -69,8 +66,8 @@ int main(int argc, char **argv) {
 	glGenBuffers(1, &vbo);
 	glBindBuffer(GL_ARRAY_BUFFER, vbo);
 	glBufferData(GL_ARRAY_BUFFER, sizeof(glm::vec4) * 4, NULL, GL_DYNAMIC_DRAW);
-	glEnableVertexAttribArray(0);
 	glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, sizeof(glm::vec4), 0);
+	glEnableVertexAttribArray(0);
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
 
 	// Run init shader once
@@ -96,6 +93,7 @@ int main(int argc, char **argv) {
 	Shader drawing(shaderProgram);
 	Shader physics(computeProgram);
 	Shader text(textProgram);
+	Shader axes(axProgram);
 		
 	std::list<int> rollingFps(FPSWINDOW, 60);
 
@@ -111,44 +109,57 @@ int main(int argc, char **argv) {
 
 		glm::vec2 viewport = glm::vec2(width, height);
 
-		window.camera.ratio = (float)width / (float)height;
+		window.camera().ratio = (float)width / (float)height;
 		window.processInput(delta);		
+		window.camera().update(delta);
 
 		// Skipping worldToLocal since all point start in NDC
-		glm::mat4 view = window.camera.getView();
-		glm::mat4 projection = window.camera.getProjection();
+		glm::mat4 view = window.camera().getView();
+		glm::mat4 projection = window.camera().getProjection();
 	
+		// Convert mouse position into world position, assumings it's on a
+		// plane with camera ray as normal, starting at 0, 0, 0
+		glm::vec4 gravity = glm::vec4(xpos / (float)width * 2.0f - 1.0f, 1.0 - ypos / (float)height * 2.0f, -1.0f, 1.0f);
+
+		gravity = glm::inverse(projection) * gravity;
+		gravity = glm::vec4(gravity.x, gravity.y, -1.0f, 0.0f);
+		gravity = glm::inverse(view) * gravity;
+
+		glm::vec3 dir = glm::normalize(glm::vec3(gravity));
+		glm::vec3 pos = glm::vec3(glm::inverse(view)[3]);
+
+		float t = glm::dot(glm::vec3(0.0f) - pos, dir) / glm::dot(dir, dir);
+
+		glm::vec3 body = pos + t * dir;
+
 		if (!g_pause) {
-			// Convert mouse position into world position, assumings it's on a
-			// plane with camera ray as normal, starting at 0, 0, 0
-			glm::vec4 gravity = glm::vec4(xpos / (float)width * 2.0f - 1.0f, 1.0 - ypos / (float)height * 2.0f, -1.0f, 1.0f);
-
-			gravity = glm::inverse(projection) * gravity;
-			gravity = glm::vec4(gravity.x, gravity.y, -1.0f, 0.0f);
-			gravity = glm::inverse(view) * gravity;
-
-			glm::vec3 dir = glm::normalize(glm::vec3(gravity));
-			glm::vec3 pos = glm::vec3(glm::inverse(view)[3]);
-
-			float t = glm::dot(glm::vec3(0.0f) - pos, dir) / glm::dot(dir, dir);
-
-			glm::vec3 body = pos + t * dir;
-		
 			physics.use();
 			physics.uniform("deltaTime", delta);
 			physics.uniform("enableGravity", g_gravity);
+			physics.uniform("cameraPos", window.camera().pos);
 			physics.uniform("body", body);
 			physics.uniform("particles", PARTICLES(size));
+			physics.uniform("line", g_line);
 			glDispatchCompute(size, size, size);
 			glMemoryBarrier(GL_ALL_BARRIER_BITS);
+		}
+		
+		if (g_debug) {
+			axes.use();
+			axes.uniform("projection", projection);
+			axes.uniform("view", view);
+			glDrawArrays(GL_LINES, 0, 6);
 		}
 
 		drawing.use();
 		drawing.uniform("projection", projection);
 		drawing.uniform("viewport", viewport);
 		drawing.uniform("view", view);
+		drawing.uniform("cameraPos", window.camera().pos);
+		drawing.uniform("body", body);
+		drawing.uniform("colorMode", static_cast<int>(g_color));
 		glDrawArrays(GL_POINTS, 0, PARTICLES(size));
-		
+
 		int fps = 1.0 / delta;
 
 		rollingFps.push_back(fps);
@@ -163,8 +174,13 @@ int main(int argc, char **argv) {
 			text.use();
 			text.uniform("projection", textProjection);
 			renderText(text, format("particles: {}", PARTICLES(size)), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
-			renderText(text, format("gravity: {}", g_gravity ? "on" : "off"), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
 			renderText(text, format("fps: {}", avg), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
+			renderText(text, format("gravity (LMB): {}", g_gravity ? "on" : "off"), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
+			renderText(text, format("orbit (O): {}", window.camera().orbit() ? "on" : "off"), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
+			renderText(text, format("auto-orbit (T): {}", window.camera().autoOrbit() ? "on" : "off"), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
+			renderText(text, format("line gravity (L): {}", g_line ? "on" : "off"), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
+			renderText(text, format("shape (Y): {}", shape == Shape::square ? "square" : shape == Shape::disk ? "disk" : shape == Shape::sphere ? "sphere" : shape == Shape::cube ? "cube" : "???"), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
+			renderText(text, format("color (C): {}", g_color == Color::distance ? "distance" : g_color == Color::normal ? "normal" : "depth"), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
 		}
 
         glfwSwapBuffers(window);
@@ -180,7 +196,7 @@ void place(int start) {
 	}
 
 	glUseProgram(initProgram);
-	glUniform1ui(glGetUniformLocation(initProgram, "shape"), static_cast<GLuint>(shape));
+	glUniform1ui(glGetUniformLocation(initProgram, "shape"), static_cast<int>(shape));
 	glUniform1ui(glGetUniformLocation(initProgram, "start"), start);
 	glUniform1ui(glGetUniformLocation(initProgram, "particles"), PARTICLES(size));
 	glDispatchCompute(size, size, size);
@@ -268,7 +284,7 @@ void onSizeChange(int change) {
 	size += change;
 
 	if (change > 0) {
-		// place(PARTICLES(size - change));
-		place(0);
+		place(PARTICLES(size - change));
+		// place(0);
 	}
 }

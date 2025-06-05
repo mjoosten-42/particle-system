@@ -2,6 +2,7 @@
 #define FORMAT_HPP
 
 #include <sstream>
+#include <iostream>
 
 static void _format(std::ostream &out, std::string_view fmt) {
 	out << fmt;

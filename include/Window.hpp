@@ -12,6 +12,7 @@
 class Window {
 	GLFWwindow *_window;
 	glm::vec2 _mouse = glm::vec2(-1.0f);
+	Camera _camera;
 
 	private:
 		static void onError(int, const char *);
@@ -21,15 +22,12 @@ class Window {
 		static void onMouseButton(GLFWwindow *window, int button, int action, int mods);
 
 	public:
-		Camera camera;
-
 		Window(int width = WIDTH, int height = HEIGHT, const char *title = "particle-system");
 		~Window();
 
 		operator GLFWwindow *();
-
+		Camera &camera();
 		void processInput(float delta);
-
 		float fov();
 };
 

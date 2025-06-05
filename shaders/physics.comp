@@ -5,6 +5,7 @@
 #define G 6.674E-11
 
 vec3 gravity(vec3 body, vec3 pos, float mass);
+vec3 linePointClosest(vec3 p, vec3 q, vec3 r);
 
 layout(std430, binding = 0) buffer positionBuffer {
 	vec3 positions[];
@@ -18,8 +19,10 @@ layout(local_size_x = 8, local_size_y = 8, local_size_z = 8) in;
 
 layout(location = 2) uniform float deltaTime;
 layout(location = 3) uniform bool enableGravity;
-layout(location = 4) uniform vec3 body;
-layout(location = 5) uniform uint particles;
+layout(location = 4) uniform vec3 cameraPos;
+layout(location = 5) uniform vec3 body;
+layout(location = 6) uniform uint particles;
+layout(location = 7) uniform bool line;
 
 void main() {
 	uvec3 gid = gl_GlobalInvocationID;
@@ -27,7 +30,13 @@ void main() {
 	uint id = gid.x + gid.y * size.x + gid.z * size.x * size.y;
 
 	if (enableGravity) {
-		velocities[id] += gravity(body, positions[id], M) * deltaTime;
+		vec3 closest = body;
+
+		if (line) {
+			closest = linePointClosest(positions[id], cameraPos, body);
+		}
+
+		velocities[id] += gravity(closest, positions[id], M) * deltaTime;
 	}
 
 	positions[id] += velocities[id] * deltaTime;
@@ -42,4 +51,10 @@ vec3 gravity(vec3 body, vec3 pos, float mass) {
 	float force = G * (mass / (r * r));
 
 	return force * normalize(body - pos);
+}
+
+vec3 linePointClosest(vec3 p, vec3 q, vec3 r) {
+	float t = dot(r - q, q - p) / dot(r - q, r - q);
+
+	return q - t * (r - q);
 }

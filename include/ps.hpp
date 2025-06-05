@@ -9,6 +9,7 @@
 #define eprintf(...) fprintf(stderr, __VA_ARGS__)
 
 enum class Shape { square, disk, sphere, cube, size };
+enum class Color { distance, normal, depth, size };
 
 int psCreateProgram(int size, int n, ...);
 int psCreateShader(const char *file, int size);

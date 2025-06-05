@@ -1,5 +1,6 @@
 #include "Window.hpp"
 #include <iostream>
+#include <algorithm>
 #include "glm/vec2.hpp"
 #include "glm/vec3.hpp"
 #include <algorithm>
@@ -15,6 +16,9 @@ extern int g_pause;
 extern int g_gravity;
 extern int size;
 extern Shape shape;
+extern bool g_line;
+extern bool g_normals;
+extern Color g_color;
 
 Window::Window(int width, int height, const char *title) {
 	glfwSetErrorCallback(onError);
@@ -36,7 +40,7 @@ Window::Window(int width, int height, const char *title) {
 		exit(EXIT_FAILURE);
 	}
 
-	camera.ratio = (float)WIDTH / (float)HEIGHT;
+	_camera.ratio = (float)WIDTH / (float)HEIGHT;
 
 	glfwSetWindowUserPointer(_window, this);
 	glfwMakeContextCurrent(_window);
@@ -69,32 +73,36 @@ Window::operator GLFWwindow *() {
 	return _window;
 }
 
+Camera &Window::camera() { return _camera; }
+
 void Window::processInput(float delta) {
 	const float speed = 2.0f;
 
 	if (glfwGetKey(this->_window, GLFW_KEY_W)) {
-		camera.pos += camera.front * speed * delta;
+		_camera.pos += _camera.front * speed * delta;
 	}
 
 	if (glfwGetKey(this->_window, GLFW_KEY_S)) {
-		camera.pos -= camera.front * speed * delta;
+		_camera.pos -= _camera.front * speed * delta;
 	}
 
 	if (glfwGetKey(this->_window, GLFW_KEY_A)) {
-		camera.pos -= glm::normalize(glm::cross(camera.front, camera.up)) * speed * delta;
+		_camera.pos -= glm::normalize(glm::cross(_camera.front, _camera.up)) * speed * delta;
 	}
 
 	if (glfwGetKey(this->_window, GLFW_KEY_D)) {
-		camera.pos += glm::normalize(glm::cross(camera.front, camera.up)) * speed * delta;
+		_camera.pos += glm::normalize(glm::cross(_camera.front, _camera.up)) * speed * delta;
 	}
 
 	if (glfwGetKey(this->_window, GLFW_KEY_Q)) {
-		camera.pos -= camera.up * speed * delta;
+		_camera.pos -= _camera.up * speed * delta;
 	}
 
 	if (glfwGetKey(this->_window, GLFW_KEY_E)) {
-		camera.pos += camera.up * speed * delta;
+		_camera.pos += _camera.up * speed * delta;
 	}
+
+	_camera.updateFront();
 }
 
 void Window::onError(int error, const char* description) {
@@ -109,17 +117,29 @@ void Window::onKey(GLFWwindow* window, int key, int, int action, int mods) {
 			case GLFW_KEY_ESCAPE:
 				glfwSetWindowShouldClose(window, true);
 				break;
+			case GLFW_KEY_C:
+				g_color = static_cast<Color>((static_cast<int>(g_color) + 1) % static_cast<int>(Color::size));
+				break;
+			case GLFW_KEY_L:
+				g_line = !g_line;
+				break;
 			case GLFW_KEY_P:
 				g_pause = !g_pause;
 				glfwSetInputMode(window, GLFW_CURSOR, !g_pause ? GLFW_CURSOR_NORMAL : GLFW_CURSOR_DISABLED);
 				break;
 			case GLFW_KEY_R:
 				place(0);
-				self->camera.reset();
+				self->camera().reset();
 				break;
-			case GLFW_KEY_C:
+			case GLFW_KEY_T:
+				self->camera().toggleAutoOrbit();
+				break;
+			case GLFW_KEY_Y:
 				shape = static_cast<Shape>((static_cast<int>(shape) + 1) % static_cast<int>(Shape::size));
 				place(0);
+				break;
+			case GLFW_KEY_O:
+				self->camera().toggleOrbit();
 				break;
 			case GLFW_KEY_MINUS:
 				onSizeChange(-1);
@@ -151,14 +171,19 @@ void Window::onCursor(GLFWwindow* window, double x, double y) {
 	self->_mouse = mouse;
 
 	if (g_pause) {
-		self->camera.yaw += delta.x;
-		self->camera.pitch = std::clamp(self->camera.pitch - delta.y, -89.0f, 89.0f);
+		self->camera().yaw += delta.x;
+		self->camera().pitch = std::clamp(self->_camera.pitch - delta.y, -85.0f, 85.0f);
+
+		if (self->camera().orbit()) {
+			glm::vec3 right = glm::normalize(glm::cross(self->camera().front, glm::vec3(0.0f, 1.0f, 0.0f)));
+
+			float sens = sensitivity * 5.0f;
+
+			self->camera().pos += right * sens * delta.x;
+			self->camera().pos -= self->camera().up * sens * delta.y;
+		}
 		
-		self->camera.front = glm::normalize(glm::vec3(
-			cos(glm::radians(self->camera.yaw)) * cos(glm::radians(self->camera.pitch)),
-			sin(glm::radians(self->camera.pitch)),
-			sin(glm::radians(self->camera.yaw)) * cos(glm::radians(self->camera.pitch))
-		));
+		self->camera().updateFront();
 	}
 }
 
@@ -167,9 +192,9 @@ void Window::onScroll(GLFWwindow *window, double xoffset, double yoffset) {
 
 	Window *self = static_cast<Window *>(glfwGetWindowUserPointer(window));
 
-	float fov = self->camera.fov - (sensitivity * yoffset);
+	float fov = self->camera().fov - (sensitivity * yoffset);
 
-	self->camera.fov = std::clamp(fov, 15.0f, 90.0f);
+	self->camera().fov = std::clamp(fov, 15.0f, 90.0f);
 }
 
 void Window::onMouseButton(GLFWwindow *window, int button, int action, int mods) {
