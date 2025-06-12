@@ -24,7 +24,7 @@
 #define PARTICLES(s) ((s) * (s) * (s) * LOCAL * LOCAL * LOCAL)
 
 int g_debug = 0;
-int g_pause = 1;
+int g_pause = 0;
 int g_gravity = 0;
 int size = 25;
 bool g_line = false;
@@ -177,6 +177,7 @@ int main(int argc, char **argv) {
 			text.uniform("projection", textProjection);
 			renderText(text, format("particles: {}", PARTICLES(size)), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
 			renderText(text, format("fps: {}", avg), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
+			renderText(text, format("{} (P)", g_pause ? "paused" : "running"), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
 			renderText(text, format("gravity (LMB): {}", g_gravity ? "on" : "off"), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
 			renderText(text, format("orbit (O): {}", window.camera().orbit() ? "on" : "off"), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
 			renderText(text, format("auto-orbit (T): {}", window.camera().autoOrbit() ? "on" : "off"), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
