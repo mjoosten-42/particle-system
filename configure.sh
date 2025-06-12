@@ -14,5 +14,5 @@ cd -
 cmake -B build .
 cmake --build build
 
-ln -s particle-system ./build/particle-system
-ln -s renderdoc ~/renderdoc/bin/qrenderdoc
+ln -s ./build/particle-system particle-system 
+ln -s ~/renderdoc/bin/qrenderdoc renderdoc 
