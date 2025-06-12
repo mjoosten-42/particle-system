@@ -1,7 +1,8 @@
 #include "Shader.hpp"
+
 #include "glm/gtc/type_ptr.hpp"
 
-Shader::Shader(int shader): _shader(shader) { }
+Shader::Shader(int shader) : _shader(shader) {}
 
 void Shader::use() const {
 	glUseProgram(_shader);

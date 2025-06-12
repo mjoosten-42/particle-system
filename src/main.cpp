@@ -1,19 +1,19 @@
-#include "ps.hpp"
-#include <iostream>
-
-#include <list>
-#include <cstdlib>
 #include "Camera.hpp"
-#include <glm/vec4.hpp>
-#include <glm/mat4x4.hpp>
-#include <glm/gtc/type_ptr.hpp>
-#include <string>
-#include "Window.hpp"
-#include "Shader.hpp"
-#include <cmath>
 #include "Character.hpp"
-#include <numeric>
+#include "Shader.hpp"
+#include "Window.hpp"
 #include "format.hpp"
+#include "ps.hpp"
+
+#include <cmath>
+#include <cstdlib>
+#include <glm/gtc/type_ptr.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/vec4.hpp>
+#include <iostream>
+#include <list>
+#include <numeric>
+#include <string>
 
 // Why can't libraries be normal
 #include <ft2build.h>
@@ -21,28 +21,31 @@
 
 #define LOCAL 4
 #define FPSWINDOW 60 // frames
-#define PARTICLES(s) ((s) * (s) * (s) * LOCAL * LOCAL * LOCAL)
+#define PARTICLES(s) ((s) * (s) * (s)*LOCAL * LOCAL * LOCAL)
 
-int g_debug = 0;
-int g_pause = 0;
-int g_gravity = 0;
-int size = 25;
-bool g_line = false;
-Color g_color = Color::distance;
-Shape shape = Shape::sphere;
+int	   g_debug	 = 0;
+int	   g_pause	 = 0;
+int	   g_gravity = 0;
+int	   size		 = 25;
+bool   g_line	 = false;
+Color  g_color	 = Color::distance;
+Shape  shape	 = Shape::sphere;
 GLuint ssbo[2];
-bool g_orbitVel = false;
+bool   g_orbitVel = false;
 
 std::map<char, Character> createCharacters();
 
 int main(int argc, char **argv) {
-	Window window = Window();
+	Window					  window	 = Window();
 	std::map<char, Character> characters = createCharacters();
 
-	int shaderProgram = psCreateProgram(LOCAL, 2, "shaders/particle.vert", "shaders/particle.frag");
+	int shaderProgram = psCreateProgram(
+		LOCAL, 2, "shaders/particle.vert", "shaders/particle.frag");
 	int computeProgram = psCreateProgram(LOCAL, 1, "shaders/physics.comp");
-	int textProgram = psCreateProgram(LOCAL, 2, "shaders/text.vert", "shaders/text.frag");
-	int axProgram = psCreateProgram(LOCAL, 2, "shaders/axes.vert", "shaders/axes.frag");
+	int textProgram =
+		psCreateProgram(LOCAL, 2, "shaders/text.vert", "shaders/text.frag");
+	int axProgram =
+		psCreateProgram(LOCAL, 2, "shaders/axes.vert", "shaders/axes.frag");
 
 	if (!computeProgram || !shaderProgram || !textProgram || !axProgram) {
 		exit(EXIT_FAILURE);
@@ -53,12 +56,15 @@ int main(int argc, char **argv) {
 	// Never unbound
 	glGenVertexArrays(1, &vao);
 	glBindVertexArray(vao);
-	
+
 	// Compute shader buffers
 	glGenBuffers(2, ssbo);
 	for (int i = 0; i < 2; i++) {
 		glBindBuffer(GL_SHADER_STORAGE_BUFFER, ssbo[i]);
-		glBufferData(GL_SHADER_STORAGE_BUFFER, sizeof(glm::vec4) * PARTICLES(size), NULL, GL_DYNAMIC_DRAW);
+		glBufferData(GL_SHADER_STORAGE_BUFFER,
+					 sizeof(glm::vec4) * PARTICLES(size),
+					 NULL,
+					 GL_DYNAMIC_DRAW);
 		glBindBufferBase(GL_SHADER_STORAGE_BUFFER, i, ssbo[i]);
 		glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
 	}
@@ -77,14 +83,14 @@ int main(int argc, char **argv) {
 	// After possible init errors
 	glfwShowWindow(window);
 
-	int width = WIDTH;
+	int width  = WIDTH;
 	int height = HEIGHT;
 
 	double xpos = 0.0f;
 	double ypos = 0.0f;
 
 	float currentTime = glfwGetTime();
-	float lastTime = currentTime - 1.0f;
+	float lastTime	  = currentTime - 1.0f;
 
 	glEnable(GL_BLEND);
 	glEnable(GL_DEPTH_TEST);
@@ -95,32 +101,35 @@ int main(int argc, char **argv) {
 	Shader physics(computeProgram);
 	Shader text(textProgram);
 	Shader axes(axProgram);
-		
+
 	std::list<int> rollingFps(FPSWINDOW, 60);
 
 	while (!glfwWindowShouldClose(window)) {
 		currentTime = glfwGetTime();
 		float delta = currentTime - lastTime;
-		lastTime = currentTime;
-		
+		lastTime	= currentTime;
+
 		glfwGetCursorPos(window, &xpos, &ypos);
-        glfwGetFramebufferSize(window, &width, &height);
-        glViewport(0, 0, width, height);
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+		glfwGetFramebufferSize(window, &width, &height);
+		glViewport(0, 0, width, height);
+		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 		glm::vec2 viewport = glm::vec2(width, height);
 
 		window.camera().ratio = (float)width / (float)height;
-		window.processInput(delta);		
+		window.processInput(delta);
 		window.camera().update(delta);
 
 		// Skipping worldToLocal since all point start in NDC
-		glm::mat4 view = window.camera().getView();
+		glm::mat4 view		 = window.camera().getView();
 		glm::mat4 projection = window.camera().getProjection();
-	
+
 		// Convert mouse position into world position, assumings it's on a
 		// plane with camera ray as normal, starting at 0, 0, 0
-		glm::vec4 gravity = glm::vec4(xpos / (float)width * 2.0f - 1.0f, 1.0 - ypos / (float)height * 2.0f, -1.0f, 1.0f);
+		glm::vec4 gravity = glm::vec4(xpos / (float)width * 2.0f - 1.0f,
+									  1.0 - ypos / (float)height * 2.0f,
+									  -1.0f,
+									  1.0f);
 
 		gravity = glm::inverse(projection) * gravity;
 		gravity = glm::vec4(gravity.x, gravity.y, -1.0f, 0.0f);
@@ -145,7 +154,7 @@ int main(int argc, char **argv) {
 			glDispatchCompute(size, size, size);
 			glMemoryBarrier(GL_ALL_BARRIER_BITS);
 		}
-		
+
 		if (g_debug) {
 			axes.use();
 			axes.uniform("projection", projection);
@@ -168,28 +177,91 @@ int main(int argc, char **argv) {
 		rollingFps.pop_front();
 
 		if (g_debug) {
-			int avg = std::accumulate(rollingFps.begin(), rollingFps.end(), 0) / FPSWINDOW;
+			int avg = std::accumulate(rollingFps.begin(), rollingFps.end(), 0) /
+					  FPSWINDOW;
 			float y = height;
 
-			glm::mat4 textProjection = glm::ortho(0.0f, viewport.x, 0.0f, viewport.y);
+			glm::mat4 textProjection =
+				glm::ortho(0.0f, viewport.x, 0.0f, viewport.y);
 
 			text.use();
 			text.uniform("projection", textProjection);
-			renderText(text, format("particles: {}", PARTICLES(size)), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
-			renderText(text, format("fps: {}", avg), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
-			renderText(text, format("{} (P)", g_pause ? "paused" : "running"), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
-			renderText(text, format("gravity (LMB): {}", g_gravity ? "on" : "off"), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
-			renderText(text, format("orbit (O): {}", window.camera().orbit() ? "on" : "off"), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
-			renderText(text, format("auto-orbit (T): {}", window.camera().autoOrbit() ? "on" : "off"), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
-			renderText(text, format("line gravity (L): {}", g_line ? "on" : "off"), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
-			renderText(text, format("shape (Y): {}", shape == Shape::square ? "square" : shape == Shape::disk ? "disk" : shape == Shape::sphere ? "sphere" : shape == Shape::cube ? "cube" : "???"), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
-			renderText(text, format("color (C): {}", g_color == Color::distance ? "distance" : g_color == Color::normal ? "normal" : "depth"), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
-			renderText(text, format("set orbit velocity (U): {}", g_orbitVel ? "on" : "off"), vbo, characters, { 5.0f, y -= 50.0 }, 1.0f);
+			renderText(text,
+					   format("particles: {}", PARTICLES(size)),
+					   vbo,
+					   characters,
+					   { 5.0f, y -= 50.0 },
+					   1.0f);
+			renderText(text,
+					   format("fps: {}", avg),
+					   vbo,
+					   characters,
+					   { 5.0f, y -= 50.0 },
+					   1.0f);
+			renderText(text,
+					   format("{} (P)", g_pause ? "paused" : "running"),
+					   vbo,
+					   characters,
+					   { 5.0f, y -= 50.0 },
+					   1.0f);
+			renderText(text,
+					   format("gravity (LMB): {}", g_gravity ? "on" : "off"),
+					   vbo,
+					   characters,
+					   { 5.0f, y -= 50.0 },
+					   1.0f);
+			renderText(
+				text,
+				format("orbit (O): {}", window.camera().orbit() ? "on" : "off"),
+				vbo,
+				characters,
+				{ 5.0f, y -= 50.0 },
+				1.0f);
+			renderText(text,
+					   format("auto-orbit (T): {}",
+							  window.camera().autoOrbit() ? "on" : "off"),
+					   vbo,
+					   characters,
+					   { 5.0f, y -= 50.0 },
+					   1.0f);
+			renderText(text,
+					   format("line gravity (L): {}", g_line ? "on" : "off"),
+					   vbo,
+					   characters,
+					   { 5.0f, y -= 50.0 },
+					   1.0f);
+			renderText(text,
+					   format("shape (Y): {}",
+							  shape == Shape::square ? "square" :
+							  shape == Shape::disk	 ? "disk" :
+							  shape == Shape::sphere ? "sphere" :
+							  shape == Shape::cube	 ? "cube" :
+													   "???"),
+					   vbo,
+					   characters,
+					   { 5.0f, y -= 50.0 },
+					   1.0f);
+			renderText(text,
+					   format("color (C): {}",
+							  g_color == Color::distance ? "distance" :
+							  g_color == Color::normal	 ? "normal" :
+														   "depth"),
+					   vbo,
+					   characters,
+					   { 5.0f, y -= 50.0 },
+					   1.0f);
+			renderText(
+				text,
+				format("set orbit velocity (U): {}", g_orbitVel ? "on" : "off"),
+				vbo,
+				characters,
+				{ 5.0f, y -= 50.0 },
+				1.0f);
 		}
 
-        glfwSwapBuffers(window);
-        glfwPollEvents();
-    }
+		glfwSwapBuffers(window);
+		glfwPollEvents();
+	}
 }
 
 void place(int start) {
@@ -200,16 +272,18 @@ void place(int start) {
 	}
 
 	glUseProgram(initProgram);
-	glUniform1ui(glGetUniformLocation(initProgram, "shape"), static_cast<int>(shape));
+	glUniform1ui(glGetUniformLocation(initProgram, "shape"),
+				 static_cast<int>(shape));
 	glUniform1ui(glGetUniformLocation(initProgram, "start"), start);
-	glUniform1ui(glGetUniformLocation(initProgram, "particles"), PARTICLES(size));
+	glUniform1ui(glGetUniformLocation(initProgram, "particles"),
+				 PARTICLES(size));
 	glDispatchCompute(size, size, size);
 	glMemoryBarrier(GL_ALL_BARRIER_BITS);
 }
 
 std::map<char, Character> createCharacters() {
 	std::map<char, Character> characters;
-	FT_Library ft;
+	FT_Library				  ft;
 
 	if (FT_Init_FreeType(&ft)) {
 		eprintf("Failed to init freetype\n");
@@ -218,7 +292,10 @@ std::map<char, Character> createCharacters() {
 
 	FT_Face face;
 
-	if (FT_New_Face(ft, "/usr/share/fonts/truetype/freefont/FreeSansBold.ttf", 0, &face)) {
+	if (FT_New_Face(ft,
+					"/usr/share/fonts/truetype/freefont/FreeSansBold.ttf",
+					0,
+					&face)) {
 		eprintf("Failed to load FreeSans\n");
 		exit(EXIT_FAILURE);
 	}
@@ -242,7 +319,12 @@ std::map<char, Character> createCharacters() {
 	return characters;
 }
 
-void renderText(Shader shader, std::string text, GLuint vbo, std::map<char, Character> &characters, glm::vec2 start, float scale) {
+void renderText(Shader					   shader,
+				std::string				   text,
+				GLuint					   vbo,
+				std::map<char, Character> &characters,
+				glm::vec2				   start,
+				float					   scale) {
 	glActiveTexture(GL_TEXTURE0);
 
 	for (auto c : text) {
@@ -278,8 +360,14 @@ void onSizeChange(int change) {
 
 	for (int i = 0; i < 2; i++) {
 		glBindBuffer(GL_SHADER_STORAGE_BUFFER, ssbo[i]);
-		glGetBufferSubData(GL_SHADER_STORAGE_BUFFER, 0, sizeof(glm::vec4) * PARTICLES(size), data);
-		glBufferData(GL_SHADER_STORAGE_BUFFER, sizeof(glm::vec4) * PARTICLES(size + change), data, GL_DYNAMIC_DRAW);
+		glGetBufferSubData(GL_SHADER_STORAGE_BUFFER,
+						   0,
+						   sizeof(glm::vec4) * PARTICLES(size),
+						   data);
+		glBufferData(GL_SHADER_STORAGE_BUFFER,
+					 sizeof(glm::vec4) * PARTICLES(size + change),
+					 data,
+					 GL_DYNAMIC_DRAW);
 		glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
 	}
 
@@ -289,6 +377,5 @@ void onSizeChange(int change) {
 
 	if (change > 0) {
 		place(PARTICLES(size - change));
-		// place(0);
 	}
 }

@@ -1,16 +1,17 @@
 #include "ps.hpp"
+
+#include <assert.h>
+#include <ctype.h>
+#include <errno.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <stdarg.h>
-#include <errno.h>
-#include <assert.h>
-#include <ctype.h>
 
 int psCreateProgram(int size, int n, ...) {
-	int program = glCreateProgram();
-	int success = 0;
-	int shaders[n];
+	int		program = glCreateProgram();
+	int		success = 0;
+	int		shaders[n];
 	va_list ap;
 
 	va_start(ap, n);
@@ -45,10 +46,10 @@ int psCreateProgram(int size, int n, ...) {
 }
 
 int psCreateShader(const char *file, int size) {
-	char *buf = filetobuf(file);
-	int shaderType = shadertype(file);
-	int success = 0;
-	char log[512];
+	char *buf		 = filetobuf(file);
+	int	  shaderType = shadertype(file);
+	int	  success	 = 0;
+	char  log[512];
 
 	if (!buf || !shaderType) {
 		return 0;
@@ -74,22 +75,28 @@ int psCreateShader(const char *file, int size) {
 }
 
 char *filetobuf(const char *file) {
-    FILE *fptr = fopen(file, "rb"); /* Open file for reading */
+	FILE *fptr = fopen(file, "rb"); /* Open file for reading */
 
-    if (!fptr) /* Return NULL on failure */ {
+	if (!fptr) /* Return NULL on failure */ {
 		eprintf("fopen: %s\n", strerror(errno));
 		return NULL;
 	}
 
-    fseek(fptr, 0, SEEK_END); /* Seek to the end of the file */
-    long length = ftell(fptr); /* Find out how many bytes into the file we are */
-    char *buf = (char *)malloc(length + 1); /* Allocate a buffer for the entire length of the file and a null terminator */
-    fseek(fptr, 0, SEEK_SET); /* Go back to the beginning of the file */
-    fread(buf, length, 1, fptr); /* Read the contents of the file in to the buffer */
-    fclose(fptr); /* Close the file */
-    buf[length] = 0; /* Null terminator */
+	fseek(fptr, 0, SEEK_END); /* Seek to the end of the file */
+	long length =
+		ftell(fptr); /* Find out how many bytes into the file we are */
+	char *buf =
+		(char *)malloc(length + 1); /* Allocate a buffer for the entire length
+									   of the file and a null terminator */
+	fseek(fptr, 0, SEEK_SET);		/* Go back to the beginning of the file */
+	fread(buf,
+		  length,
+		  1,
+		  fptr);	 /* Read the contents of the file in to the buffer */
+	fclose(fptr);	 /* Close the file */
+	buf[length] = 0; /* Null terminator */
 
-    return buf; /* Return the buffer */
+	return buf; /* Return the buffer */
 }
 
 int shadertype(const char *file) {
@@ -104,11 +111,11 @@ int shadertype(const char *file) {
 	if (!strcmp(dot, "vert")) {
 		return GL_VERTEX_SHADER;
 	}
-	
+
 	if (!strcmp(dot, "frag")) {
 		return GL_FRAGMENT_SHADER;
 	}
-	
+
 	if (!strcmp(dot, "comp")) {
 		return GL_COMPUTE_SHADER;
 	}
@@ -120,12 +127,12 @@ int shadertype(const char *file) {
 
 int editLocalSize(char *buf, int size) {
 	char *line = strstr(buf, "local_size_");
-	char *end = strchr(line, '\n');
+	char *end  = strchr(line, '\n');
 
 	assert(line);
 	assert(end);
 	assert(size > 0 && size < 10);
-	
+
 	for (; line < end; line++) {
 		if (isdigit(*line)) {
 			*line = '0' + size;

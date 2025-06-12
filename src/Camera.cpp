@@ -1,11 +1,13 @@
 #include "Camera.hpp"
-#include <glm/gtc/type_ptr.hpp>
+
 #include "format.hpp"
+
 #include <cmath>
+#include <glm/gtc/type_ptr.hpp>
 
 const Camera Camera::_default = Camera();
 
-Camera::Camera(glm::vec3 pos): pos(pos) { }
+Camera::Camera(glm::vec3 pos) : pos(pos) {}
 
 glm::vec3 Camera::right() const {
 	return glm::normalize(glm::cross(front, glm::vec3(0.0f, 1.0f, 0.0f)));
@@ -24,21 +26,28 @@ void Camera::update(float delta) {
 	}
 }
 
-bool Camera::orbit() { return _orbit; }
-bool Camera::autoOrbit() { return _autoOrbit; }
+bool Camera::orbit() {
+	return _orbit;
+}
+
+bool Camera::autoOrbit() {
+	return _autoOrbit;
+}
 
 glm::mat4 Camera::getView() {
 	return glm::lookAt(pos, pos + front, up);
 }
 
 glm::mat4 Camera::getModel() {
-	return glm::rotate(glm::mat4(1.0f), glm::radians(0.0f), glm::vec3(0.0f, 0.0f, 1.0f));
+	return glm::rotate(
+		glm::mat4(1.0f), glm::radians(0.0f), glm::vec3(0.0f, 0.0f, 1.0f));
 }
 
 glm::mat4 Camera::getProjection() {
 	const float nearFar = 100.0f;
 
-	return glm::perspective(glm::radians(fov), ratio, 1.0f / nearFar, 1.0f * nearFar);
+	return glm::perspective(
+		glm::radians(fov), ratio, 1.0f / nearFar, 1.0f * nearFar);
 }
 
 void Camera::updateFront() {
@@ -47,15 +56,13 @@ void Camera::updateFront() {
 	if (_orbit) {
 		front = -glm::normalize(pos - zero);
 		pitch = std::clamp<float>(glm::degrees(asin(front.y)), -85.0f, 85.0f);
-		yaw = glm::degrees(atan2(front.z, front.x));
+		yaw	  = glm::degrees(atan2(front.z, front.x));
 	} else {
-		front = glm::normalize(glm::vec3(
-			cos(glm::radians(yaw)) * cos(glm::radians(pitch)),
-			sin(glm::radians(pitch)),
-			sin(glm::radians(yaw)) * cos(glm::radians(pitch))
-		));
+		front = glm::normalize(
+			glm::vec3(cos(glm::radians(yaw)) * cos(glm::radians(pitch)),
+					  sin(glm::radians(pitch)),
+					  sin(glm::radians(yaw)) * cos(glm::radians(pitch))));
 	}
-
 
 	up = -glm::normalize(glm::cross(front, right()));
 }
