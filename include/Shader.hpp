@@ -1,8 +1,7 @@
 #ifndef SHADER_HPP
 #define SHADER_HPP
 
-#include "GLFW/glfw3.h"
-#include "glad/glad.h"
+#include "opengl.hpp"
 #include "glm/mat4x4.hpp"
 #include "glm/vec2.hpp"
 

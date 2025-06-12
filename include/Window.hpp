@@ -2,9 +2,7 @@
 #define WINDOW_HPP
 
 #include "Camera.hpp"
-
-#include <GLFW/glfw3.h>
-#include <glad/glad.h>
+#include "opengl.hpp"
 #include <glm/vec2.hpp>
 
 #define WIDTH 1920

@@ -1,9 +1,8 @@
 #ifndef CHARACTER_HPP
 #define CHARACTER_HPP
 
-#include <GLFW/glfw3.h>
+#include "opengl.hpp"
 #include <ft2build.h>
-#include <glad/glad.h>
 #include <glm/glm.hpp>
 #include FT_FREETYPE_H
 

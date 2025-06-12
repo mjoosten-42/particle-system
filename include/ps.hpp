@@ -3,9 +3,7 @@
 
 #include "Character.hpp"
 #include "Shader.hpp"
-
-#include <GLFW/glfw3.h>
-#include <glad/glad.h>
+#include "opengl.hpp"
 
 #define eprintf(...) fprintf(stderr, __VA_ARGS__)
 

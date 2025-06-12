@@ -1,7 +1,5 @@
 #include "Character.hpp"
-
-#include <GLFW/glfw3.h>
-#include <glad/glad.h>
+#include "opengl.hpp"
 
 Character::Character(FT_Face face, char c) {
 	if (FT_Load_Char(face, c, FT_LOAD_RENDER)) {

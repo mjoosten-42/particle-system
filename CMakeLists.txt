@@ -16,23 +16,23 @@ set(SOURCES
 
 add_executable(particle-system ${SOURCES})
 
-target_include_directories(particle-system PRIVATE include)
+target_include_directories(particle-system PRIVATE "include")
 
 # GLFW
 find_package(glfw3 REQUIRED)
 target_link_libraries(particle-system glfw)
 
 # Glad
-target_sources(particle-system PRIVATE lib/glad/src/glad.c)
-target_include_directories(particle-system PRIVATE lib/glad/include)
+target_sources(particle-system PRIVATE "lib/glad/src/glad.c")
+target_include_directories(particle-system PRIVATE "lib/glad/include")
 
 # GLM
 list(APPEND CMAKE_PREFIX_PATH "lib/glm/build/glm")
 find_library(GLM glm)
 target_link_libraries(particle-system ${GLM})
-target_include_directories(particle-system PRIVATE lib/glm)
+target_include_directories(particle-system PRIVATE "lib/glm")
 
 # Freetype
 find_library(FREETYPE freetype)
 target_link_libraries(particle-system ${FREETYPE})
-target_include_directories(particle-system PRIVATE lib/freetype/include)
+target_include_directories(particle-system PRIVATE "lib/freetype/include")
